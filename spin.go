@@ -1,0 +1,200 @@
+package main
+
+import (
+	"flag"
+	"fmt"
+	"math"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+)
+
+func isTerminal(f *os.File) bool {
+	info, err := f.Stat()
+	if err != nil {
+		return false
+	}
+	return info.Mode()&os.ModeCharDevice != 0
+}
+
+func runSpin(args []string) {
+	var logoName, structure string
+	var noColor bool
+	var fps int
+	var seconds float64
+
+	fs := flag.NewFlagSet("spin", flag.ExitOnError)
+	fs.StringVar(&logoName, "logo", "auto", "logo to spin: auto, cat, small, a distro name, or a file path")
+	fs.StringVar(&logoName, "l", "auto", "shorthand for --logo")
+	fs.StringVar(&structure, "structure", "", "modules to show")
+	fs.StringVar(&structure, "s", "", "shorthand for --structure")
+	fs.BoolVar(&noColor, "no-color", false, "disable colors")
+	fs.IntVar(&fps, "fps", 20, "frames per second")
+	fs.Float64Var(&seconds, "time", 2.5, "seconds to spin (0 = until interrupted)")
+	fs.Usage = func() {
+		fmt.Fprintln(os.Stderr, "Usage: purrfetch spin [options]\n\nOptions:")
+		fs.PrintDefaults()
+	}
+	_ = fs.Parse(args)
+
+	if _, ok := os.LookupEnv("NO_COLOR"); ok {
+		noColor = true
+	}
+	if fps < 1 {
+		fps = 1
+	}
+	if fps > 120 {
+		fps = 120
+	}
+
+	useColor := !noColor
+
+	in := gather(collectOptions{})
+	in.Fields = applyStructure(in.Fields, structure)
+
+	logo, err := loadLogo(logoName, 0, useColor)
+	if err != nil {
+		fatal(err)
+	}
+	if len(logo) == 0 {
+		fatal(fmt.Errorf("spin needs a logo, not %q", logoName))
+	}
+
+	if !isTerminal(os.Stdout) || seconds < 0 {
+		render(in, logo, useColor, "  ", true)
+		return
+	}
+	animate(in, logo, useColor, fps, seconds)
+}
+
+func animate(in info, logo []string, useColor bool, fps int, seconds float64) {
+	width := 0
+	canvas := make([][]rune, len(logo))
+	for i, line := range logo {
+		runes := []rune(stripANSI(line))
+		if len(runes) > width {
+			width = len(runes)
+		}
+		canvas[i] = runes
+	}
+	for i := range canvas {
+		if pad := width - len(canvas[i]); pad > 0 {
+			canvas[i] = append(canvas[i], []rune(strings.Repeat(" ", pad))...)
+		}
+	}
+
+	right := infoLines(in, useColor, "  ", true)
+	rows := len(canvas)
+	if len(right) > rows {
+		rows = len(right)
+	}
+
+	frames := 1
+	if seconds > 0 {
+		frames = int(seconds * float64(fps))
+		if frames < 1 {
+			frames = 1
+		}
+	}
+
+	fmt.Print("\x1b[?25l")
+	restore := func() { fmt.Print("\x1b[?25h") }
+	defer restore()
+
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(signals)
+	done := make(chan struct{})
+	defer close(done)
+	go func() {
+		select {
+		case <-signals:
+			restore()
+			fmt.Println()
+			os.Exit(130)
+		case <-done:
+		}
+	}()
+
+	for frame := 0; ; frame++ {
+		angle := 0.0
+		if seconds > 0 {
+			angle = 4 * math.Pi * float64(frame) / float64(frames)
+		} else {
+			angle = 12 * math.Pi / 180 * float64(frame)
+		}
+
+		if frame > 0 {
+			fmt.Printf("\x1b[%dA", rows)
+		}
+		drawFrame(canvas, width, right, rows, angle, useColor)
+
+		if seconds > 0 && frame >= frames {
+			break
+		}
+		time.Sleep(time.Second / time.Duration(fps))
+	}
+}
+
+func drawFrame(canvas [][]rune, width int, right []string, rows int, angle float64, useColor bool) {
+	cosine := math.Cos(angle)
+	factor := math.Abs(cosine)
+	if factor < 0.08 {
+		factor = 0.08
+	}
+	flip := cosine < 0
+
+	for i := 0; i < rows; i++ {
+		left := strings.Repeat(" ", width)
+		if i < len(canvas) {
+			line := center(squash(canvas[i], factor, flip), width)
+			if useColor {
+				t := 0.0
+				if len(canvas) > 1 {
+					t = float64(i) / float64(len(canvas)-1)
+				}
+				line = colorize(lerp(logoTop, logoBottom, t), line)
+			}
+			left = line
+		}
+
+		fmt.Print("\r\x1b[2K")
+		if i < len(right) && right[i] != "" {
+			fmt.Printf("%s   %s", left, right[i])
+		} else {
+			fmt.Print(strings.TrimRight(left, " "))
+		}
+		fmt.Print("\n")
+	}
+}
+
+func squash(line []rune, factor float64, flip bool) string {
+	width := int(math.Round(float64(len(line)) * factor))
+	if width < 1 {
+		width = 1
+	}
+
+	var b strings.Builder
+	b.Grow(width)
+	for x := 0; x < width; x++ {
+		idx := int(float64(x) * float64(len(line)) / float64(width))
+		if flip {
+			idx = len(line) - 1 - idx
+		}
+		if idx >= 0 && idx < len(line) {
+			b.WriteRune(line[idx])
+		}
+	}
+	return b.String()
+}
+
+func center(s string, width int) string {
+	n := len([]rune(s))
+	if n >= width {
+		return s
+	}
+	left := (width - n) / 2
+	return strings.Repeat(" ", left) + s + strings.Repeat(" ", width-n-left)
+}

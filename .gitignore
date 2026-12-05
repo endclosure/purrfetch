@@ -1,0 +1,6 @@
+/purrfetch
+/dist/
+/distro/
+/src/
+/pkg/
+*.pkg.tar.zst
