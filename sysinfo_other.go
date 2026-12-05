@@ -50,6 +50,14 @@ func detectOSID() string {
 	return runtime.GOOS
 }
 
+func windowManager() string {
+	return ""
+}
+
+func gtkSetting(string) string {
+	return ""
+}
+
 func terminalOther() string {
 	for _, key := range []string{"TERM_PROGRAM", "TERM"} {
 		if value := strings.TrimSpace(os.Getenv(key)); value != "" && value != "dumb" {

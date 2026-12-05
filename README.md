@@ -81,6 +81,30 @@ source tarball URL for the release), generate `.SRCINFO` with
 `ssh://aur@aur.archlinux.org/purrfetch.git`; after that anyone can run
 `yay -S purrfetch`.
 
+### Windows
+
+For the full tool, run purrfetch inside WSL2 (Ubuntu or any distro). It is the
+Linux binary, so every module and logo works:
+
+```sh
+wsl --install -d Ubuntu
+# inside the WSL shell, download the Linux build from Releases, then:
+install -Dm755 purrfetch-linux-amd64 ~/.local/bin/purrfetch
+purrfetch
+```
+
+A native `purrfetch.exe` (amd64/arm64) can be built with Go and run in Windows
+Terminal:
+
+```powershell
+go build -o purrfetch.exe .
+.\purrfetch.exe
+```
+
+Native Windows gathers less: OS, host, shell, terminal, and CPU architecture.
+The config is read from `%AppData%\purrfetch\config.jsonc`, and image logos
+fall back to text art because Windows Terminal has no kitty graphics protocol.
+
 Other distributions have no packages yet: build the binary and either use
 `make install`, or package it with your distro's tooling (`nfpm`, `fpm`,
 `checkinstall`). The binary has no runtime dependencies.
