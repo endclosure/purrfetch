@@ -1,3 +1,6 @@
+# Join our community.
+**https://discord.com/invite/zBC986rcTj**
+
 # purrfetch
 
 A fast system information tool that brings neofetch's look and fastfetch's
