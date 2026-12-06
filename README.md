@@ -145,6 +145,23 @@ purrfetch
 
 Remove it again with `make uninstall` (add the same `PREFIX` if you used one).
 
+## Updating
+
+`purrfetch -update` asks GitHub for the latest release, downloads the build for
+your OS and architecture, and replaces the binary in place. It does not touch
+your config.
+
+```sh
+purrfetch -update                 # update to the latest release
+```
+
+It reports when you are already current, and refuses to install anything older.
+On Linux and macOS it replaces the file wherever it is installed, so a binary in
+`/usr/local/bin` needs `sudo purrfetch -update`; on Windows the setup folder in
+`%LOCALAPPDATA%\Programs\purrfetch` is per-user and needs no elevation. Nothing
+is written until the download has been unpacked and checked, and the old binary
+is kept if the swap fails.
+
 ## Usage
 
 ```sh
@@ -179,12 +196,15 @@ purrfetch spin --time 0             # spin until Ctrl+C
 purrfetch spin -s min               # fewer modules beside it
 ```
 
-It takes the same `-l/--logo`, `-s/--structure` and `--no-color` options as the
-main command, plus `--fps` (default 20) and `--time` (default 2.5, `0` means
-forever). The animation needs a real terminal; when output is piped it prints
-one static frame instead. Spin always uses text art, including for image
-logos, because the frames are animated character by character. The cursor is
-restored on exit, including Ctrl+C.
+It takes the same `-l/--logo`, `-s/--structure`, `--config` and `--no-color`
+options as the main command and reads the same config, so an imported
+`config.jsonc` layout, labels and separator come along, plus `--fps` (default
+20) and `--time` (default 2.5, `0` means forever). Because every frame is
+drawn as characters, spin always uses text art: if the config sets `logo` to
+an image file (or to `none`), it spins the detected distro logo instead. The
+animation needs a real terminal; when output is piped it prints one static
+frame instead. The cursor is restored on exit, including
+Ctrl+C.
 
 ## Modules
 

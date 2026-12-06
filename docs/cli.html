@@ -173,6 +173,7 @@
                 <tr><td><code>--json</code></td><td>Print the gathered information as JSON</td></tr>
                 <tr><td><code>--list-logos</code></td><td>List bundled logo names and exit</td></tr>
                 <tr><td><code>--version</code></td><td>Print the version and exit</td></tr>
+                <tr><td><code>-update</code></td><td>Download the latest release and install it over this binary</td></tr>
                 <tr><td><code>-h</code>, <code>--help</code></td><td>Usage and all module names</td></tr>
                 <tr><td><code>spin --fps N</code></td><td>Frames per second for the spinning logo (default 20)</td></tr>
                 <tr><td><code>spin --time N</code></td><td>Seconds to spin (default 2.5; <code>0</code> runs until Ctrl+C)</td></tr>
@@ -180,7 +181,7 @@
             </table>
           </div>
 
-          <p class="fine">Flags override config files, and <code>NO_COLOR</code> overrides colour in both. <code>--stdout</code>, <code>--json</code>, <code>--list-logos</code> and <code>--version</code> are safe for scripts.</p>
+          <p class="fine"><code>spin</code> reads the same config as the main command, including an imported <code>config.jsonc</code> layout (<code>--config</code> works there too), but always draws text art, so a configured image logo falls back to the detected distro logo. Flags override config files, and <code>NO_COLOR</code> overrides colour in both. <code>--stdout</code>, <code>--json</code>, <code>--list-logos</code> and <code>--version</code> are safe for scripts.</p>
         </section>
       </main>
 

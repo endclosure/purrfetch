@@ -20,17 +20,20 @@ func isTerminal(f *os.File) bool {
 }
 
 func runSpin(args []string) {
-	var logoName, structure string
+	defaults := loadSettings()
+
+	var logoName, structure, importSpec string
 	var noColor bool
 	var fps int
 	var seconds float64
 
 	fs := flag.NewFlagSet("spin", flag.ExitOnError)
-	fs.StringVar(&logoName, "logo", "auto", "logo to spin: auto, cat, small, a distro name, or a file path")
-	fs.StringVar(&logoName, "l", "auto", "shorthand for --logo")
-	fs.StringVar(&structure, "structure", "", "modules to show")
-	fs.StringVar(&structure, "s", "", "shorthand for --structure")
-	fs.BoolVar(&noColor, "no-color", false, "disable colors")
+	fs.StringVar(&logoName, "logo", defaults.Logo, "logo to spin: auto, cat, small, a distro name, or a file path")
+	fs.StringVar(&logoName, "l", defaults.Logo, "shorthand for --logo")
+	fs.StringVar(&structure, "structure", defaults.Structure, "modules to show")
+	fs.StringVar(&structure, "s", defaults.Structure, "shorthand for --structure")
+	fs.StringVar(&importSpec, "config", "", "import a config: fastfetch, neofetch, or a path to a config file")
+	fs.BoolVar(&noColor, "no-color", !defaults.Color, "disable colors")
 	fs.IntVar(&fps, "fps", 20, "frames per second")
 	fs.Float64Var(&seconds, "time", 2.5, "seconds to spin (0 = until interrupted)")
 	fs.Usage = func() {
@@ -38,6 +41,23 @@ func runSpin(args []string) {
 		fs.PrintDefaults()
 	}
 	_ = fs.Parse(args)
+
+	explicit := make(map[string]bool)
+	fs.Visit(func(f *flag.Flag) { explicit[f.Name] = true })
+
+	imported, _ := loadImport(importSpec)
+	if imported.Logo != "" && !explicit["logo"] && !explicit["l"] {
+		logoName = imported.Logo
+	}
+	if imported.Structure != "" && !explicit["structure"] && !explicit["s"] {
+		structure = imported.Structure
+	}
+
+	// Spin draws every frame as text, so a logo configured as an image (or as
+	// "none") falls back to the detected distro logo instead.
+	if !explicit["logo"] && !explicit["l"] && (isImagePath(logoName) || strings.EqualFold(logoName, "none")) {
+		logoName = "auto"
+	}
 
 	if _, ok := os.LookupEnv("NO_COLOR"); ok {
 		noColor = true
@@ -51,8 +71,12 @@ func runSpin(args []string) {
 
 	useColor := !noColor && consoleANSI
 
-	in := gather(collectOptions{})
-	in.Fields = applyStructure(in.Fields, structure)
+	in, layoutUsed := buildInfo(imported, structure, explicit["structure"] || explicit["s"])
+	separator := "  "
+	if imported.Separator != "" {
+		separator = imported.Separator
+	}
+	palette := !layoutUsed
 
 	logo, err := loadLogo(logoName, 0, useColor)
 	if err != nil {
@@ -63,13 +87,13 @@ func runSpin(args []string) {
 	}
 
 	if !isTerminal(os.Stdout) || seconds < 0 {
-		render(in, logo, useColor, "  ", true)
+		render(in, logo, useColor, separator, palette)
 		return
 	}
-	animate(in, logo, useColor, fps, seconds)
+	animate(in, logo, useColor, fps, seconds, separator, palette)
 }
 
-func animate(in info, logo []string, useColor bool, fps int, seconds float64) {
+func animate(in info, logo []string, useColor bool, fps int, seconds float64, separator string, palette bool) {
 	width := 0
 	canvas := make([][]rune, len(logo))
 	for i, line := range logo {
@@ -85,7 +109,7 @@ func animate(in info, logo []string, useColor bool, fps int, seconds float64) {
 		}
 	}
 
-	right := infoLines(in, useColor, "  ", true)
+	right := infoLines(in, useColor, separator, palette)
 	rows := len(canvas)
 	if len(right) > rows {
 		rows = len(right)

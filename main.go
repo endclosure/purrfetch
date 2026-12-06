@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-const version = "1.6.2"
+const version = "1.7.0"
 
 type config struct {
 	logo         string
@@ -20,6 +20,7 @@ type config struct {
 	asJSON       bool
 	listLogos    bool
 	showVer      bool
+	update       bool
 }
 
 func main() {
@@ -41,38 +42,25 @@ func main() {
 	flag.BoolVar(&cfg.asJSON, "json", false, "print the gathered information as JSON")
 	flag.BoolVar(&cfg.listLogos, "list-logos", false, "list the built-in logos and exit")
 	flag.BoolVar(&cfg.showVer, "version", false, "print the version and exit")
+	flag.BoolVar(&cfg.update, "update", false, "download and install the latest release")
 	flag.Usage = usage
 	flag.Parse()
 
 	explicit := make(map[string]bool)
 	flag.Visit(func(f *flag.Flag) { explicit[f.Name] = true })
 
-	explicitImport := cfg.importConfig != ""
-	importSpec := cfg.importConfig
-	if importSpec == "" {
-		importSpec = defaultUserConfig()
+	imported, explicitImport := loadImport(cfg.importConfig)
+	if imported.LogoIgnored && explicitImport {
+		fmt.Fprintln(os.Stderr, "purrfetch: unsupported logo image; using an ASCII logo instead")
 	}
-
-	var imported importedConfig
-	if importSpec != "" {
-		imp, err := importConfig(importSpec)
-		if err != nil {
-			fatal(err)
-		}
-		imported = imp
-
-		if imported.LogoIgnored && explicitImport {
-			fmt.Fprintln(os.Stderr, "purrfetch: unsupported logo image; using an ASCII logo instead")
-		}
-		if imported.Logo != "" && !explicit["logo"] && !explicit["l"] {
-			cfg.logo = imported.Logo
-		}
-		if imported.LogoWidth > 0 && !explicit["logo"] && !explicit["l"] {
-			cfg.logoWidth = imported.LogoWidth
-		}
-		if imported.Structure != "" && !explicit["structure"] && !explicit["s"] {
-			cfg.structure = imported.Structure
-		}
+	if imported.Logo != "" && !explicit["logo"] && !explicit["l"] {
+		cfg.logo = imported.Logo
+	}
+	if imported.LogoWidth > 0 && !explicit["logo"] && !explicit["l"] {
+		cfg.logoWidth = imported.LogoWidth
+	}
+	if imported.Structure != "" && !explicit["structure"] && !explicit["s"] {
+		cfg.structure = imported.Structure
 	}
 
 	if _, ok := os.LookupEnv("NO_COLOR"); ok {
@@ -86,6 +74,9 @@ func main() {
 	}
 
 	switch {
+	case cfg.update:
+		runUpdate()
+		return
 	case cfg.showVer:
 		fmt.Printf("purrfetch %s\n", version)
 		return
@@ -100,25 +91,9 @@ func main() {
 	if imported.Separator != "" {
 		separator = imported.Separator
 	}
-	palette := true
 
-	layoutUsed := len(imported.Layout) > 0 && !explicit["structure"] && !explicit["s"]
-	opts := collectOptions{}
-	if layoutUsed {
-		opts = collectOptionsFromLayout(imported.Layout)
-	}
-
-	in := gather(opts)
-	if layoutUsed {
-		applyLayout(&in, imported.Layout)
-		in.Compact = true
-		palette = false
-	} else {
-		in.Fields = applyStructure(in.Fields, cfg.structure)
-		if len(imported.Labels) > 0 || len(imported.Colors) > 0 {
-			in.Fields = applyLabels(in.Fields, imported.Labels, imported.Colors)
-		}
-	}
+	in, layoutUsed := buildInfo(imported, cfg.structure, explicit["structure"] || explicit["s"])
+	palette := !layoutUsed
 
 	if cfg.asJSON {
 		out, err := json.MarshalIndent(in, "", "  ")
@@ -143,6 +118,49 @@ func main() {
 	render(in, logo, !cfg.noColor, separator, palette)
 }
 
+// loadImport reads the config named by --config, or the fastfetch-style
+// config.jsonc in the config directory when no path was given. The boolean
+// reports whether --config was passed explicitly.
+func loadImport(spec string) (importedConfig, bool) {
+	explicit := spec != ""
+	if !explicit {
+		spec = defaultUserConfig()
+	}
+	if spec == "" {
+		return importedConfig{}, false
+	}
+
+	imported, err := importConfig(spec)
+	if err != nil {
+		fatal(err)
+	}
+	return imported, explicit
+}
+
+// buildInfo gathers the system information and arranges it the way the config
+// asks: an imported fastfetch layout wins over the module list. The boolean
+// reports whether a layout was used, which replaces the palette.
+func buildInfo(imported importedConfig, structure string, explicitStructure bool) (info, bool) {
+	layoutUsed := len(imported.Layout) > 0 && !explicitStructure
+	opts := collectOptions{}
+	if layoutUsed {
+		opts = collectOptionsFromLayout(imported.Layout)
+	}
+
+	in := gather(opts)
+	if layoutUsed {
+		applyLayout(&in, imported.Layout)
+		in.Compact = true
+		return in, true
+	}
+
+	in.Fields = applyStructure(in.Fields, structure)
+	if len(imported.Labels) > 0 || len(imported.Colors) > 0 {
+		in.Fields = applyLabels(in.Fields, imported.Labels, imported.Colors)
+	}
+	return in, false
+}
+
 func usage() {
 	fmt.Fprintf(os.Stderr, `purrfetch %s - a fast system information tool
 
@@ -152,6 +170,7 @@ Usage:
 
 Commands:
   spin   rotate the logo in place, like fastfetch's spin logo type
+  -update  download and install the latest release from GitHub
 
 Options:
 `, version)
@@ -178,6 +197,7 @@ Examples:
   purrfetch -s "all:-gpu"        everything except the GPU
   purrfetch --stdout             no logo, neofetch-style
   purrfetch --json               machine-readable output
+  purrfetch -update              install the latest release
 `)
 }
 
