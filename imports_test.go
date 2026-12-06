@@ -1,10 +1,5 @@
 package main
 
-import (
-	"encoding/json"
-	"strings"
-	"testing"
-)
 
 func TestParseFastfetch(t *testing.T) {
 	src := `{
