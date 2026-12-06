@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-const version = "1.6.1"
+const version = "1.6.2"
 
 type config struct {
 	logo         string
