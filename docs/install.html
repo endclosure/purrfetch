@@ -64,7 +64,7 @@
       </svg>
           <span>purrfetch</span>
         </a>
-        <span class="version-pill">1.6.1</span>
+        <span class="version-pill">1.7.0</span>
       </div>
 
       <div class="search-box">
@@ -131,7 +131,7 @@
           <span>Open GitHub</span>
         </a>
         <div class="sidebar-meta">
-          <span>purrfetch 1.6.1</span>
+          <span>purrfetch 1.7.0</span>
           <span>MIT</span>
         </div>
       </div>
@@ -143,7 +143,7 @@
       <main class="doc" id="main">
         <header class="doc-head">
           <div class="chip-row">
-            <span class="chip">1.6.1</span>
+            <span class="chip">1.7.0</span>
             <span class="chip">MIT</span>
           </div>
           <h1>Installation</h1>
@@ -199,16 +199,16 @@ yay -Bi purrfetch</code></pre>
 
                         <div class="code">
                           <div class="code-head"><span>bash · x86_64</span><button class="copy" data-copy="#cmd-linux" type="button">Copy</button></div>
-                          <pre id="cmd-linux"><code>curl -fLO https://github.com/endclosure/purrfetch/releases/download/v1.6.1/purrfetch-1.6.1-linux-amd64.tar.gz
-tar -xzf purrfetch-1.6.1-linux-amd64.tar.gz
+                          <pre id="cmd-linux"><code>curl -fLO https://github.com/endclosure/purrfetch/releases/download/v1.7.0/purrfetch-1.7.0-linux-amd64.tar.gz
+tar -xzf purrfetch-1.7.0-linux-amd64.tar.gz
 sudo install -Dm755 purrfetch-linux-amd64 /usr/local/bin/purrfetch</code></pre>
                         </div>
 
                         <p>On ARM64, swap <code>amd64</code> for <code>arm64</code> in both names:</p>
                         <div class="code">
                           <div class="code-head"><span>bash · aarch64</span><button class="copy" data-copy="#cmd-linux-arm" type="button">Copy</button></div>
-                          <pre id="cmd-linux-arm"><code>curl -fLO https://github.com/endclosure/purrfetch/releases/download/v1.6.1/purrfetch-1.6.1-linux-arm64.tar.gz
-tar -xzf purrfetch-1.6.1-linux-arm64.tar.gz
+                          <pre id="cmd-linux-arm"><code>curl -fLO https://github.com/endclosure/purrfetch/releases/download/v1.7.0/purrfetch-1.7.0-linux-arm64.tar.gz
+tar -xzf purrfetch-1.7.0-linux-arm64.tar.gz
 sudo install -Dm755 purrfetch-linux-arm64 /usr/local/bin/purrfetch</code></pre>
                         </div>
 
@@ -255,9 +255,9 @@ exec zsh</code></pre>
                         <ol class="steps">
                           <li>
                             Download the installer for your architecture:
-                            <a href="https://github.com/endclosure/purrfetch/releases/download/v1.6.1/purrfetch-1.6.1-windows-amd64-setup.exe">amd64</a>
+                            <a href="https://github.com/endclosure/purrfetch/releases/download/v1.7.0/purrfetch-1.7.0-windows-amd64-setup.exe">amd64</a>
                             or
-                            <a href="https://github.com/endclosure/purrfetch/releases/download/v1.6.1/purrfetch-1.6.1-windows-arm64-setup.exe">arm64</a>.
+                            <a href="https://github.com/endclosure/purrfetch/releases/download/v1.7.0/purrfetch-1.7.0-windows-arm64-setup.exe">arm64</a>.
                           </li>
                           <li>Run it. It copies <code>purrfetch.exe</code> to <code>%LOCALAPPDATA%\Programs\purrfetch</code>, adds that folder to your user <code>PATH</code>, and creates a starter <code>%AppData%\purrfetch\config.json</code>.</li>
                           <li>Open a <strong>new</strong> Command Prompt or PowerShell window (already-open terminals keep the old <code>PATH</code>), then run:</li>
@@ -271,7 +271,7 @@ exec zsh</code></pre>
                         <p>Silent install and removal:</p>
                         <div class="code">
                           <div class="code-head"><span>cmd</span><button class="copy" data-copy="#cmd-win-silent" type="button">Copy</button></div>
-                          <pre id="cmd-win-silent"><code>purrfetch-1.6.1-windows-amd64-setup.exe /S
+                          <pre id="cmd-win-silent"><code>purrfetch-1.7.0-windows-amd64-setup.exe /S
 "%LOCALAPPDATA%\Programs\purrfetch\uninstall.exe" /S</code></pre>
                         </div>
 
@@ -302,8 +302,8 @@ exec zsh</code></pre>
                         <p>Then, inside the Ubuntu shell:</p>
                         <div class="code">
                           <div class="code-head"><span>bash · WSL</span><button class="copy" data-copy="#cmd-wsl" type="button">Copy</button></div>
-                          <pre id="cmd-wsl"><code>curl -fLO https://github.com/endclosure/purrfetch/releases/download/v1.6.1/purrfetch-1.6.1-linux-amd64.tar.gz
-tar -xzf purrfetch-1.6.1-linux-amd64.tar.gz
+                          <pre id="cmd-wsl"><code>curl -fLO https://github.com/endclosure/purrfetch/releases/download/v1.7.0/purrfetch-1.7.0-linux-amd64.tar.gz
+tar -xzf purrfetch-1.7.0-linux-amd64.tar.gz
 install -Dm755 purrfetch-linux-amd64 "$HOME/.local/bin/purrfetch"
 echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
 exec bash
@@ -342,7 +342,7 @@ install -Dm755 purrfetch "$HOME/.local/bin/purrfetch"</code></pre>
                       <span class="check-icon" aria-hidden="true">✓</span>
                       <div>
                         <strong>Verify the install</strong>
-                        <code class="inline-code">purrfetch --version</code> should print <code>purrfetch 1.6.1</code>.
+                        <code class="inline-code">purrfetch --version</code> should print <code>purrfetch 1.7.0</code>.
                         If the command is not found, open a new shell or check that your install prefix is on <code>PATH</code>.
                       </div>
                     </div>
@@ -374,19 +374,19 @@ install -Dm755 purrfetch "$HOME/.local/bin/purrfetch"</code></pre>
         </div>
 
         <div class="rail-card">
-          <div class="rail-card-head">Downloads <span class="rail-tag">v1.6.1</span></div>
+          <div class="rail-card-head">Downloads <span class="rail-tag">v1.7.0</span></div>
           <div class="rail-card-body rail-list">
-            <a href="https://github.com/endclosure/purrfetch/releases/download/v1.6.1/purrfetch-1.6.1-linux-amd64.tar.gz">
-              <span><strong>Linux</strong><small>tar.gz · 1.7 MB</small></span><em>amd64</em>
+            <a href="https://github.com/endclosure/purrfetch/releases/download/v1.7.0/purrfetch-1.7.0-linux-amd64.tar.gz">
+              <span><strong>Linux</strong><small>tar.gz · 3.1 MB</small></span><em>amd64</em>
             </a>
-            <a href="https://github.com/endclosure/purrfetch/releases/download/v1.6.1/purrfetch-1.6.1-linux-arm64.tar.gz">
-              <span><strong>Linux</strong><small>tar.gz · 1.5 MB</small></span><em>arm64</em>
+            <a href="https://github.com/endclosure/purrfetch/releases/download/v1.7.0/purrfetch-1.7.0-linux-arm64.tar.gz">
+              <span><strong>Linux</strong><small>tar.gz · 2.8 MB</small></span><em>arm64</em>
             </a>
-            <a href="https://github.com/endclosure/purrfetch/releases/download/v1.6.1/purrfetch-1.6.1-windows-amd64-setup.exe">
-              <span><strong>Windows</strong><small>setup.exe · 5.9 MB</small></span><em>amd64</em>
+            <a href="https://github.com/endclosure/purrfetch/releases/download/v1.7.0/purrfetch-1.7.0-windows-amd64-setup.exe">
+              <span><strong>Windows</strong><small>setup.exe · 9.5 MB</small></span><em>amd64</em>
             </a>
-            <a href="https://github.com/endclosure/purrfetch/releases/download/v1.6.1/purrfetch-1.6.1-windows-arm64-setup.exe">
-              <span><strong>Windows</strong><small>setup.exe · 5.5 MB</small></span><em>arm64</em>
+            <a href="https://github.com/endclosure/purrfetch/releases/download/v1.7.0/purrfetch-1.7.0-windows-arm64-setup.exe">
+              <span><strong>Windows</strong><small>setup.exe · 8.7 MB</small></span><em>arm64</em>
             </a>
           </div>
         </div>

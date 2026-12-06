@@ -31,4 +31,5 @@ for arch in amd64 arm64; do
 	(cd distro && zip -qr "$name.zip" "$name")
 done
 
+bash ./scripts/sync-docs.sh
 echo "built Windows binaries, setups and zips for $VERSION"
