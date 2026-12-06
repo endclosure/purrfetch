@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Installation | purrfetch docs</title>
+  <meta name="description" content="Every install uses the same single binary. Linux gets the full module set; macOS and native Windows report a smaller set. On Windows, WSL2 gives you the complete Linux experience.">
+  <meta name="theme-color" content="#0b0b0d">
+  <link rel="canonical" href="https://www.fed.nu/install">
+  <meta property="og:site_name" content="purrfetch">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Installation | purrfetch docs">
+  <meta property="og:description" content="Every install uses the same single binary. Linux gets the full module set; macOS and native Windows report a smaller set. On Windows, WSL2 gives you the complete Linux experience.">
+  <meta property="og:url" content="https://www.fed.nu/install">
+  <meta property="og:image" content="https://www.fed.nu/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="purrfetch documentation site preview with the install command">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Installation | purrfetch docs">
+  <meta name="twitter:description" content="Every install uses the same single binary. Linux gets the full module set; macOS and native Windows report a smaller set. On Windows, WSL2 gives you the complete Linux experience.">
+  <meta name="twitter:image" content="https://www.fed.nu/og-image.png">
+  <meta name="twitter:image:alt" content="purrfetch documentation site preview with the install command">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="mobile-bar">
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="Open navigation">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+    <a class="brand" href="index.html">
+      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M32 4c-8.7 0-13.8 6.1-13.8 14.8 0 3.6-1.9 6.3-4.7 9.6C9.2 33.1 6.8 38 8.3 42.9 10.3 49.5 19.6 54 32 54s21.7-4.5 23.7-11.1c1.5-4.9-.9-9.8-5.2-14.5-2.8-3.3-4.7-6-4.7-9.6C45.8 10.1 40.7 4 32 4Z" fill="currentColor"/>
+        <ellipse cx="32" cy="41.5" rx="10.5" ry="11.5" fill="#0b0b0d"/>
+        <circle cx="26.6" cy="17.4" r="2.4" fill="#0b0b0d"/>
+        <circle cx="37.4" cy="17.4" r="2.4" fill="#0b0b0d"/>
+        <path d="M32 21.5 27.8 26h8.4Z" fill="#0b0b0d"/>
+        <path d="M18.6 53.4c-.6 2.2.5 3.8 2.9 4.2 3.6.7 6.6-1 6.6-3.3 0-1-.7-1.8-1.8-2.2Z" fill="currentColor"/>
+        <path d="M45.4 53.4c.6 2.2-.5 3.8-2.9 4.2-3.6.7-6.6-1-6.6-3.3 0-1 .7-1.8 1.8-2.2Z" fill="currentColor"/>
+      </svg>
+      <span>purrfetch</span>
+    </a>
+    <a class="mobile-gh" href="https://discord.gg/zBC986rcTj" target="_blank" rel="noopener" aria-label="Join the purrfetch Discord">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.5 5.6A16.3 16.3 0 0 0 15.5 4l-.3.6a12.4 12.4 0 0 1 3.5 1.4 11.7 11.7 0 0 0-9.4 0A12.4 12.4 0 0 1 12.8 4.6L12.5 4a16.3 16.3 0 0 0-4 1.6C5 9.8 4.3 14 4.7 18a16.4 16.4 0 0 0 5 2.5l.8-1.4a9.8 9.8 0 0 1-1.6-.8l.4-.3a11.7 11.7 0 0 0 9.4 0l.4.3a9.8 9.8 0 0 1-1.6.8l.8 1.4a16.4 16.4 0 0 0 5-2.5c.5-4.7-.6-8.9-3.8-12.4ZM9.6 15.4c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Zm4.8 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Z"/></svg>
+    </a>
+  </div>
+
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <a class="brand" href="index.html">
+          <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M32 4c-8.7 0-13.8 6.1-13.8 14.8 0 3.6-1.9 6.3-4.7 9.6C9.2 33.1 6.8 38 8.3 42.9 10.3 49.5 19.6 54 32 54s21.7-4.5 23.7-11.1c1.5-4.9-.9-9.8-5.2-14.5-2.8-3.3-4.7-6-4.7-9.6C45.8 10.1 40.7 4 32 4Z" fill="currentColor"/>
+        <ellipse cx="32" cy="41.5" rx="10.5" ry="11.5" fill="#0b0b0d"/>
+        <circle cx="26.6" cy="17.4" r="2.4" fill="#0b0b0d"/>
+        <circle cx="37.4" cy="17.4" r="2.4" fill="#0b0b0d"/>
+        <path d="M32 21.5 27.8 26h8.4Z" fill="#0b0b0d"/>
+        <path d="M18.6 53.4c-.6 2.2.5 3.8 2.9 4.2 3.6.7 6.6-1 6.6-3.3 0-1-.7-1.8-1.8-2.2Z" fill="currentColor"/>
+        <path d="M45.4 53.4c.6 2.2-.5 3.8-2.9 4.2-3.6.7-6.6-1-6.6-3.3 0-1 .7-1.8 1.8-2.2Z" fill="currentColor"/>
+      </svg>
+          <span>purrfetch</span>
+        </a>
+        <span class="version-pill">1.6.1</span>
+      </div>
+
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <input id="docs-search" type="search" placeholder="Search" aria-label="Search documentation" autocomplete="off" spellcheck="false">
+        <kbd>⌘ K</kbd>
+      </div>
+
+      <nav class="side-nav" id="side-nav" aria-label="Documentation">
+        <details class="nav-group" open>
+          <summary>
+            <span>Getting started</span>
+            <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </summary>
+          <div class="nav-items">
+            <a href="index.html" data-nav><span>Overview</span><em>intro</em></a>
+            <a href="install.html" aria-current="page" data-nav><span>Installation</span><em>setup</em></a>
+            <a href="usage.html" data-nav><span>Usage</span><em>guide</em></a>
+          </div>
+        </details>
+
+        <details class="nav-group" open>
+          <summary>
+            <span>Customize</span>
+            <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </summary>
+          <div class="nav-items">
+            <a href="configuration.html" data-nav><span>Configuration</span><em>config</em></a>
+            <a href="distros.html" data-nav><span>Supported distros</span><em>list</em></a>
+            <a href="logos.html" data-nav><span>Logos &amp; images</span><em>guide</em></a>
+          </div>
+        </details>
+
+        <details class="nav-group" open>
+          <summary>
+            <span>Reference</span>
+            <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </summary>
+          <div class="nav-items">
+            <a href="modules.html" data-nav><span>Modules</span><em>ref</em></a>
+            <a href="cli.html" data-nav><span>CLI flags</span><em>ref</em></a>
+            <a href="import.html" data-nav><span>Import configs</span><em>guide</em></a>
+            <a href="faq.html" data-nav><span>FAQ</span><em>help</em></a>
+          </div>
+        </details>
+
+        <details class="nav-group" open>
+          <summary>
+            <span>Community</span>
+            <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </summary>
+          <div class="nav-items">
+            <a href="community.html" data-nav><span>Community &amp; support</span><em>help</em></a>
+            <a href="https://discord.gg/zBC986rcTj" target="_blank" rel="noopener" data-nav><span>Discord invite</span><em>↗</em></a>
+          </div>
+        </details>
+
+        <p class="search-empty" id="search-empty" hidden>No pages match.</p>
+      </nav>
+
+      <div class="sidebar-foot">
+        <a class="sidebar-action" href="https://github.com/endclosure/purrfetch" target="_blank" rel="noopener">
+          <span aria-hidden="true">↗</span>
+          <span>Open GitHub</span>
+        </a>
+        <div class="sidebar-meta">
+          <span>purrfetch 1.6.1</span>
+          <span>MIT</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="overlay" id="overlay" hidden></div>
+
+    <div class="content">
+      <main class="doc" id="main">
+        <header class="doc-head">
+          <div class="chip-row">
+            <span class="chip">1.6.1</span>
+            <span class="chip">MIT</span>
+          </div>
+          <h1>Installation</h1>
+          <p class="doc-lede">Every install uses the same single binary. Linux gets the full module set; macOS and native Windows report a smaller set. On Windows, WSL2 gives you the complete Linux experience.</p>
+          <div class="doc-links">
+            <a href="https://github.com/endclosure/purrfetch" target="_blank" rel="noopener">GitHub repository</a>
+            <a href="community.html">Community</a>
+            <a href="https://discord.gg/zBC986rcTj" target="_blank" rel="noopener">Report an issue</a>
+          </div>
+        </header>
+
+        <hr class="rule">
+
+        <section class="doc-section page-section" id="install">
+          <div class="tabs" data-tabs>
+                      <div class="tablist" role="tablist" aria-label="Installation platform">
+                        <button class="tab" role="tab" id="tab-arch" aria-controls="panel-arch" aria-selected="true" data-tab="arch">Arch Linux</button>
+                        <button class="tab" role="tab" id="tab-linux" aria-controls="panel-linux" aria-selected="false" data-tab="linux" tabindex="-1">Linux</button>
+                        <button class="tab" role="tab" id="tab-macos" aria-controls="panel-macos" aria-selected="false" data-tab="macos" tabindex="-1">macOS</button>
+                        <button class="tab" role="tab" id="tab-windows" aria-controls="panel-windows" aria-selected="false" data-tab="windows" tabindex="-1">Windows</button>
+                        <button class="tab" role="tab" id="tab-wsl" aria-controls="panel-wsl" aria-selected="false" data-tab="wsl" tabindex="-1">WSL2</button>
+                        <button class="tab" role="tab" id="tab-source" aria-controls="panel-source" aria-selected="false" data-tab="source" tabindex="-1">From source</button>
+                      </div>
+
+                      <div class="panel" id="panel-arch" role="tabpanel" aria-labelledby="tab-arch" data-panel="arch">
+                        <h3>Arch Linux, Artix and derivatives</h3>
+                        <p>A <code>PKGBUILD</code> ships with the repository, so <code>makepkg</code> or <code>yay</code> can build and install the package directly.</p>
+
+                        <div class="code">
+                          <div class="code-head"><span>bash</span><button class="copy" data-copy="#cmd-arch" type="button">Copy</button></div>
+                          <pre id="cmd-arch"><code>git clone https://github.com/endclosure/purrfetch.git
+cd purrfetch
+makepkg -si</code></pre>
+                        </div>
+
+                        <p>Or let <code>yay</code> handle the build:</p>
+                        <div class="code">
+                          <div class="code-head"><span>bash</span><button class="copy" data-copy="#cmd-arch-yay" type="button">Copy</button></div>
+                          <pre id="cmd-arch-yay"><code>git clone https://github.com/endclosure/purrfetch.git
+yay -Bi purrfetch</code></pre>
+                        </div>
+
+                        <div class="note">
+                          <strong>Not on the AUR yet.</strong>
+                          <code>yay -S purrfetch</code> will not work until the package is published to
+                          the AUR; build from the repository instead.
+                        </div>
+                      </div>
+
+                      <div class="panel" id="panel-linux" role="tabpanel" aria-labelledby="tab-linux" data-panel="linux" hidden>
+                        <h3>Prebuilt static binary</h3>
+                        <p>Download the release for your architecture and install it to <code>/usr/local/bin</code>. The archive contains a binary named <code>purrfetch-linux-amd64</code> (or <code>-arm64</code>) at its root.</p>
+
+                        <div class="code">
+                          <div class="code-head"><span>bash · x86_64</span><button class="copy" data-copy="#cmd-linux" type="button">Copy</button></div>
+                          <pre id="cmd-linux"><code>curl -fLO https://github.com/endclosure/purrfetch/releases/download/v1.6.1/purrfetch-1.6.1-linux-amd64.tar.gz
+tar -xzf purrfetch-1.6.1-linux-amd64.tar.gz
+sudo install -Dm755 purrfetch-linux-amd64 /usr/local/bin/purrfetch</code></pre>
+                        </div>
+
+                        <p>On ARM64, swap <code>amd64</code> for <code>arm64</code> in both names:</p>
+                        <div class="code">
+                          <div class="code-head"><span>bash · aarch64</span><button class="copy" data-copy="#cmd-linux-arm" type="button">Copy</button></div>
+                          <pre id="cmd-linux-arm"><code>curl -fLO https://github.com/endclosure/purrfetch/releases/download/v1.6.1/purrfetch-1.6.1-linux-arm64.tar.gz
+tar -xzf purrfetch-1.6.1-linux-arm64.tar.gz
+sudo install -Dm755 purrfetch-linux-arm64 /usr/local/bin/purrfetch</code></pre>
+                        </div>
+
+                        <p>Without root, use your user prefix:</p>
+                        <div class="code">
+                          <div class="code-head"><span>bash</span><button class="copy" data-copy="#cmd-linux-user" type="button">Copy</button></div>
+                          <pre id="cmd-linux-user"><code>install -Dm755 purrfetch-linux-amd64 "$HOME/.local/bin/purrfetch"
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+exec bash</code></pre>
+                        </div>
+
+                        <p class="fine">Other distributions have no package yet, but the binary has no runtime dependencies; copy it anywhere on your <code>PATH</code>.</p>
+                      </div>
+
+                      <div class="panel" id="panel-macos" role="tabpanel" aria-labelledby="tab-macos" data-panel="macos" hidden>
+                        <h3>macOS</h3>
+                        <p>There is no prebuilt macOS binary yet. Build it with Go 1.21 or newer:</p>
+
+                        <div class="code">
+                          <div class="code-head"><span>zsh</span><button class="copy" data-copy="#cmd-macos" type="button">Copy</button></div>
+                          <pre id="cmd-macos"><code>brew install go
+git clone https://github.com/endclosure/purrfetch.git
+cd purrfetch
+make install PREFIX="$HOME/.local"
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+exec zsh</code></pre>
+                        </div>
+
+                        <div class="note">
+                          <strong>Reduced module set.</strong>
+                          The native macOS build reports OS, kernel, shell, terminal and architecture
+                          and picks the macOS logo. Linux-only modules are skipped.
+                        </div>
+                      </div>
+
+                      <div class="panel" id="panel-windows" role="tabpanel" aria-labelledby="tab-windows" data-panel="windows" hidden>
+                        <h3>Windows installer</h3>
+                        <p>
+                          The setup program is per-user: no administrator rights, and it puts
+                          <code>purrfetch</code> on your user <code>PATH</code> so it works in both
+                          Command Prompt and PowerShell.
+                        </p>
+
+                        <ol class="steps">
+                          <li>
+                            Download the installer for your architecture:
+                            <a href="https://github.com/endclosure/purrfetch/releases/download/v1.6.1/purrfetch-1.6.1-windows-amd64-setup.exe">amd64</a>
+                            or
+                            <a href="https://github.com/endclosure/purrfetch/releases/download/v1.6.1/purrfetch-1.6.1-windows-arm64-setup.exe">arm64</a>.
+                          </li>
+                          <li>Run it. It copies <code>purrfetch.exe</code> to <code>%LOCALAPPDATA%\Programs\purrfetch</code>, adds that folder to your user <code>PATH</code>, and creates a starter <code>%AppData%\purrfetch\config.json</code>.</li>
+                          <li>Open a <strong>new</strong> Command Prompt or PowerShell window (already-open terminals keep the old <code>PATH</code>), then run:</li>
+                        </ol>
+
+                        <div class="code">
+                          <div class="code-head"><span>powershell</span><button class="copy" data-copy="#cmd-win" type="button">Copy</button></div>
+                          <pre id="cmd-win"><code>purrfetch</code></pre>
+                        </div>
+
+                        <p>Silent install and removal:</p>
+                        <div class="code">
+                          <div class="code-head"><span>cmd</span><button class="copy" data-copy="#cmd-win-silent" type="button">Copy</button></div>
+                          <pre id="cmd-win-silent"><code>purrfetch-1.6.1-windows-amd64-setup.exe /S
+"%LOCALAPPDATA%\Programs\purrfetch\uninstall.exe" /S</code></pre>
+                        </div>
+
+                        <p class="fine">
+                          Uninstall also from <strong>Settings → Apps</strong>. The binaries are not
+                          code-signed, so SmartScreen may ask you to confirm. The Windows config lives
+                          at <code>%AppData%\purrfetch\config.json</code>; a fastfetch-style
+                          <code>config.jsonc</code> in that folder is loaded instead when present.
+                        </p>
+
+                        <div class="note">
+                          <strong>Fewer modules on native Windows.</strong>
+                          The native build gathers OS, host, shell, terminal and architecture. For the
+                          full Linux feature set, use the
+                          <a href="install.html?tab=wsl">WSL2 setup</a>.
+                        </div>
+                      </div>
+
+                      <div class="panel" id="panel-wsl" role="tabpanel" aria-labelledby="tab-wsl" data-panel="wsl" hidden>
+                        <h3>Windows + WSL2 (full feature set)</h3>
+                        <p>Inside WSL you run the Linux binary, so every module and distro logo works.</p>
+
+                        <div class="code">
+                          <div class="code-head"><span>powershell (admin)</span><button class="copy" data-copy="#cmd-wsl-install" type="button">Copy</button></div>
+                          <pre id="cmd-wsl-install"><code>wsl --install -d Ubuntu</code></pre>
+                        </div>
+
+                        <p>Then, inside the Ubuntu shell:</p>
+                        <div class="code">
+                          <div class="code-head"><span>bash · WSL</span><button class="copy" data-copy="#cmd-wsl" type="button">Copy</button></div>
+                          <pre id="cmd-wsl"><code>curl -fLO https://github.com/endclosure/purrfetch/releases/download/v1.6.1/purrfetch-1.6.1-linux-amd64.tar.gz
+tar -xzf purrfetch-1.6.1-linux-amd64.tar.gz
+install -Dm755 purrfetch-linux-amd64 "$HOME/.local/bin/purrfetch"
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+exec bash
+purrfetch</code></pre>
+                        </div>
+
+                        <p class="fine">In Windows Terminal, WSL is where the colour palette, distro art and full module list shine.</p>
+                      </div>
+
+                      <div class="panel" id="panel-source" role="tabpanel" aria-labelledby="tab-source" data-panel="source" hidden>
+                        <h3>Build from source</h3>
+                        <p>Requires Go 1.21 or newer and <code>make</code>. There are no third-party dependencies.</p>
+
+                        <div class="code">
+                          <div class="code-head"><span>bash</span><button class="copy" data-copy="#cmd-source" type="button">Copy</button></div>
+                          <pre id="cmd-source"><code>git clone https://github.com/endclosure/purrfetch.git
+cd purrfetch
+make                    # builds ./purrfetch
+sudo make install       # installs to /usr/local/bin/purrfetch</code></pre>
+                        </div>
+
+                        <p>Choose another prefix, or skip <code>make</code> entirely:</p>
+                        <div class="code">
+                          <div class="code-head"><span>bash</span><button class="copy" data-copy="#cmd-source-alt" type="button">Copy</button></div>
+                          <pre id="cmd-source-alt"><code>make install PREFIX="$HOME/.local"
+# or
+go build -trimpath -ldflags "-s -w" -o purrfetch .
+install -Dm755 purrfetch "$HOME/.local/bin/purrfetch"</code></pre>
+                        </div>
+
+                        <p>Remove it with <code>sudo make uninstall</code> (add the same <code>PREFIX</code> if you used one).</p>
+                      </div>
+                    </div>
+
+                    <div class="check-strip">
+                      <span class="check-icon" aria-hidden="true">✓</span>
+                      <div>
+                        <strong>Verify the install</strong>
+                        <code class="inline-code">purrfetch --version</code> should print <code>purrfetch 1.6.1</code>.
+                        If the command is not found, open a new shell or check that your install prefix is on <code>PATH</code>.
+                      </div>
+                    </div>
+        </section>
+      </main>
+
+      <aside class="rail" aria-label="Quick reference">
+        <div class="rail-card">
+          <div class="rail-card-head">Community <span class="rail-tag">Discord</span></div>
+          <div class="rail-card-body">
+            <p class="rail-muted">Get help, share your setup, or report an issue.</p>
+            <a class="rail-action" href="https://discord.gg/zBC986rcTj" target="_blank" rel="noopener">
+              <span>Join the Discord</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+            <p class="rail-invite"><a href="https://discord.gg/zBC986rcTj" target="_blank" rel="noopener">discord.gg/zBC986rcTj</a></p>
+          </div>
+        </div>
+
+        <div class="rail-card">
+          <div class="rail-card-head">Quick links</div>
+          <div class="rail-card-body rail-list">
+            <a href="install.html"><span>Installation</span><em>setup</em></a>
+            <a href="configuration.html"><span>Configuration</span><em>config</em></a>
+            <a href="distros.html"><span>Supported distros</span><em>list</em></a>
+            <a href="cli.html"><span>CLI flags</span><em>ref</em></a>
+            <a href="community.html"><span>Community &amp; support</span><em>help</em></a>
+          </div>
+        </div>
+
+        <div class="rail-card">
+          <div class="rail-card-head">Downloads <span class="rail-tag">v1.6.1</span></div>
+          <div class="rail-card-body rail-list">
+            <a href="https://github.com/endclosure/purrfetch/releases/download/v1.6.1/purrfetch-1.6.1-linux-amd64.tar.gz">
+              <span><strong>Linux</strong><small>tar.gz · 1.7 MB</small></span><em>amd64</em>
+            </a>
+            <a href="https://github.com/endclosure/purrfetch/releases/download/v1.6.1/purrfetch-1.6.1-linux-arm64.tar.gz">
+              <span><strong>Linux</strong><small>tar.gz · 1.5 MB</small></span><em>arm64</em>
+            </a>
+            <a href="https://github.com/endclosure/purrfetch/releases/download/v1.6.1/purrfetch-1.6.1-windows-amd64-setup.exe">
+              <span><strong>Windows</strong><small>setup.exe · 5.9 MB</small></span><em>amd64</em>
+            </a>
+            <a href="https://github.com/endclosure/purrfetch/releases/download/v1.6.1/purrfetch-1.6.1-windows-arm64-setup.exe">
+              <span><strong>Windows</strong><small>setup.exe · 5.5 MB</small></span><em>arm64</em>
+            </a>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

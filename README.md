@@ -32,7 +32,7 @@ optional GTK and `who` lookups do).
                     Battery     87% [Discharging]
 ```
 
-(The cat is purrfetch's fallback logo — see [Logos](#logos). On a supported
+(The cat is purrfetch's fallback logo; see [Logos](#logos). On a supported
 distribution you get that distribution's art instead.)
 
 ## Install
@@ -93,17 +93,38 @@ install -Dm755 purrfetch-linux-amd64 ~/.local/bin/purrfetch
 purrfetch
 ```
 
-A native `purrfetch.exe` (amd64/arm64) can be built with Go and run in Windows
-Terminal:
+A native Windows build is also published. The setup program installs the
+command for your user, so `purrfetch` works in Command Prompt and PowerShell
+without administrator rights:
+
+1. Download `purrfetch-1.6.1-windows-amd64-setup.exe` (or `-arm64`) from
+   Releases and run it.
+2. It copies `purrfetch.exe` to `%LOCALAPPDATA%\Programs\purrfetch`, adds that
+   folder to your user `PATH`, registers purrfetch in Settings > Apps, and
+   creates `%AppData%\purrfetch\config.json` with the default keys.
+3. Open a **new** Command Prompt or PowerShell window, then run:
 
 ```powershell
-go build -o purrfetch.exe .
-.\purrfetch.exe
+purrfetch
+```
+
+Terminal windows that were already open keep the old `PATH`; open a new one.
+For unattended setup use `purrfetch-1.6.1-windows-amd64-setup.exe /S`, and
+remove purrfetch from Settings > Apps (or run `uninstall.exe` in the install
+folder). The binaries are not code-signed, so SmartScreen may ask you to
+confirm the download.
+
+The installer and portable binaries are built from source with:
+
+```sh
+make windows-setup          # or ./scripts/build-windows.sh
 ```
 
 Native Windows gathers less: OS, host, shell, terminal, and CPU architecture.
-The config is read from `%AppData%\purrfetch\config.jsonc`, and image logos
-fall back to text art because Windows Terminal has no kitty graphics protocol.
+The config lives in `%AppData%\purrfetch\`: `config.json` sets `logo`, `color`
+and `structure`, and a fastfetch-style `config.jsonc` in the same folder is
+loaded instead when present. Image logos fall back to text art because Windows
+Terminal has no kitty graphics protocol.
 
 Other distributions have no packages yet: build the binary and either use
 `make install`, or package it with your distro's tooling (`nfpm`, `fpm`,
@@ -219,7 +240,7 @@ EOF
 Command-line flags override the file; `NO_COLOR=1` overrides colour in both.
 A malformed config is reported on stderr and ignored.
 
-Examples — a quiet, minimal fetch:
+Examples: a quiet, minimal fetch:
 
 ```json
 {
@@ -322,6 +343,6 @@ best ideas of each: neofetch's compact fetch layout and fastfetch's module
 control, JSON output and spinning logo.
 
 The distribution ASCII art comes from fastfetch and is used under its MIT
-license — see [NOTICE](NOTICE). purrfetch can also import existing fastfetch
+license; see [NOTICE](NOTICE). purrfetch can also import existing fastfetch
 and neofetch configs, so an existing setup keeps working. purrfetch is not
 affiliated with either project.

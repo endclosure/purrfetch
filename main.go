@@ -78,6 +78,9 @@ func main() {
 	if _, ok := os.LookupEnv("NO_COLOR"); ok {
 		cfg.noColor = true
 	}
+	if !consoleANSI {
+		cfg.noColor = true
+	}
 	if cfg.stdout {
 		cfg.logo = "none"
 	}
@@ -160,7 +163,9 @@ Modules for --structure:
   "all" and "min" are keywords; prefix a name with "-" to hide it.
 
 Config:
-  ~/.config/purrfetch/config.json may set "logo", "color" and "structure".
+  ~/.config/purrfetch/config.json (Linux, macOS) or
+  %%AppData%%\purrfetch\config.json (Windows) may set "logo", "color"
+  and "structure".
 
 Examples:
   purrfetch                      detected distro logo + your system info
