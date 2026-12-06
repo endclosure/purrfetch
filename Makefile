@@ -2,7 +2,7 @@ BINARY  := purrfetch
 PREFIX  ?= /usr/local
 LDFLAGS := -s -w
 
-.PHONY: build install uninstall clean vet fmt
+.PHONY: build install uninstall clean vet fmt windows-setup
 
 build:
 	go build -trimpath -ldflags "$(LDFLAGS)" -o $(BINARY) .
@@ -18,6 +18,9 @@ vet:
 
 fmt:
 	gofmt -l -w .
+
+windows-setup:
+	./scripts/build-windows.sh
 
 clean:
 	rm -f $(BINARY)

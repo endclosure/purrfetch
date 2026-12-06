@@ -1,6 +1,8 @@
 /purrfetch
 /dist/
 /distro/
+/installer/payloads/
+/public/
 /src/
 /pkg/
 *.pkg.tar.zst

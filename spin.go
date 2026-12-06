@@ -49,7 +49,7 @@ func runSpin(args []string) {
 		fps = 120
 	}
 
-	useColor := !noColor
+	useColor := !noColor && consoleANSI
 
 	in := gather(collectOptions{})
 	in.Fields = applyStructure(in.Fields, structure)
