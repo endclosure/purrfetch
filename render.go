@@ -229,7 +229,11 @@ func infoLines(in info, useColor bool, separator string, palette bool) []string 
 		}
 		painted := paint(key, accent, true, useColor)
 		if useColor {
-			if prefix := keyColorPrefix(f.Color); prefix != "" {
+			colorName := f.Color
+			if colorName == "" {
+				colorName = in.KeyColor
+			}
+			if prefix := keyColorPrefix(colorName); prefix != "" {
 				painted = prefix + key + "\x1b[0m"
 			}
 		}

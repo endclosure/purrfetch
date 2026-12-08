@@ -3,6 +3,7 @@
 package main
 
 import (
+	"encoding/binary"
 	"fmt"
 	"math"
 	"os"
@@ -57,10 +58,17 @@ func gather(opts collectOptions) info {
 
 	in.add("OS", osNameWindows())
 	in.add("Host", hostModelWindows())
+	in.add("Board", boardWindows())
+	in.add("BIOS", biosWindows())
 	in.add("Kernel", kernelWindows())
 	in.add("Uptime", uptimeWindows())
+	in.add("Processes", processesWindows())
+	if packages, ok := packagesWindows(); ok {
+		in.add("Packages", packages)
+	}
 	in.add("Shell", shellWindows())
 	in.add("Resolution", resolutionWindows())
+	in.add("Theme", themeWindows())
 	in.add("Terminal", terminalWindows())
 	in.add("CPU", cpuWindows())
 	in.add("GPU", (<-gpuList)...)
@@ -227,6 +235,9 @@ func gpusWindows() []string {
 			continue
 		}
 		seen[desc] = true
+		if vram, ok := regQword(hkeyLocalMachine, displayKey+`\`+sub, "HardwareInformation.qwMemorySize"); ok && vram > 0 {
+			desc += fmt.Sprintf(" (%s)", humanBytes(vram))
+		}
 		result = append(result, desc)
 	}
 	sort.Strings(result)
@@ -372,4 +383,131 @@ func batteryWindows() string {
 		}
 	}
 	return fmt.Sprintf("%d%% [%s]", status.BatteryLifePercent, state)
+}
+
+func boardWindows() string {
+	return joinDMI(
+		cleanDMI(regString(hkeyLocalMachine, biosKey, "BaseBoardManufacturer")),
+		cleanDMI(regString(hkeyLocalMachine, biosKey, "BaseBoardProduct")),
+		cleanDMI(regString(hkeyLocalMachine, biosKey, "BaseBoardVersion")),
+	)
+}
+
+func biosWindows() string {
+	version := cleanDMI(strings.Join(strings.Fields(regString(hkeyLocalMachine, biosKey, "BIOSVersion")), " "))
+	if version == "" {
+		return ""
+	}
+	if date := cleanDMI(regString(hkeyLocalMachine, biosKey, "BIOSReleaseDate")); date != "" {
+		return version + " (" + date + ")"
+	}
+	return version
+}
+
+func processesWindows() string {
+	var pi performanceInformation
+	pi.cb = uint32(unsafe.Sizeof(pi))
+	if ok, _, _ := getPerformanceInfo.Call(uintptr(unsafe.Pointer(&pi))); ok == 0 || pi.ProcessCount == 0 {
+		return ""
+	}
+	return strconv.FormatUint(uint64(pi.ProcessCount), 10)
+}
+
+const (
+	hkeyCurrentUser = 0x80000001
+	rrfRtRegDword   = 0x00000010
+	rrfRtRegBinary  = 0x00000008
+	uninstallKey    = `SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall`
+	uninstallWOWKey = `SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall`
+	personalizeKey  = `Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`
+)
+
+func regDword(root uintptr, subkey, value string) (uint32, bool) {
+	sub, err := syscall.UTF16PtrFromString(subkey)
+	if err != nil {
+		return 0, false
+	}
+	val, err := syscall.UTF16PtrFromString(value)
+	if err != nil {
+		return 0, false
+	}
+
+	var data uint32
+	size := uint32(unsafe.Sizeof(data))
+	if r, _, _ := regGetValueW.Call(root, uintptr(unsafe.Pointer(sub)), uintptr(unsafe.Pointer(val)), rrfRtRegDword, 0, uintptr(unsafe.Pointer(&data)), uintptr(unsafe.Pointer(&size))); r != 0 {
+		return 0, false
+	}
+	return data, true
+}
+
+func regQword(root uintptr, subkey, value string) (uint64, bool) {
+	sub, err := syscall.UTF16PtrFromString(subkey)
+	if err != nil {
+		return 0, false
+	}
+	val, err := syscall.UTF16PtrFromString(value)
+	if err != nil {
+		return 0, false
+	}
+
+	var size uint32
+	if r, _, _ := regGetValueW.Call(root, uintptr(unsafe.Pointer(sub)), uintptr(unsafe.Pointer(val)), rrfRtRegBinary, 0, 0, uintptr(unsafe.Pointer(&size))); r != 0 || size == 0 || size > 16 {
+		return 0, false
+	}
+	buf := make([]byte, size)
+	if r, _, _ := regGetValueW.Call(root, uintptr(unsafe.Pointer(sub)), uintptr(unsafe.Pointer(val)), rrfRtRegBinary, 0, uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&size))); r != 0 {
+		return 0, false
+	}
+	switch size {
+	case 8:
+		return binary.LittleEndian.Uint64(buf), true
+	case 4:
+		return uint64(binary.LittleEndian.Uint32(buf)), true
+	}
+	return 0, false
+}
+
+func packagesWindows() (string, bool) {
+	count := uninstallEntries(uninstallKey) + uninstallEntries(uninstallWOWKey)
+	if count == 0 {
+		return "", false
+	}
+	return fmt.Sprintf("%d (registry)", count), true
+}
+
+func uninstallEntries(path string) int {
+	p, err := syscall.UTF16PtrFromString(path)
+	if err != nil {
+		return 0
+	}
+	var h syscall.Handle
+	if r, _, _ := regOpenKeyExW.Call(hkeyLocalMachine, uintptr(unsafe.Pointer(p)), 0, keyRead, uintptr(unsafe.Pointer(&h))); r != 0 {
+		return 0
+	}
+	defer regCloseKey.Call(uintptr(h))
+
+	count := 0
+	for index := uint32(0); ; index++ {
+		buf := make([]uint16, 256)
+		size := uint32(len(buf))
+		if r, _, _ := regEnumKeyExW.Call(uintptr(h), uintptr(index), uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&size)), 0, 0, 0, 0); r != 0 {
+			break
+		}
+		name := syscall.UTF16ToString(buf[:size])
+		if regString(hkeyLocalMachine, path+`\`+name, "DisplayName") != "" {
+			count++
+		}
+	}
+	return count
+}
+
+func themeWindows() string {
+	value, ok := regDword(hkeyCurrentUser, personalizeKey, "AppsUseLightTheme")
+	if !ok {
+		return ""
+	}
+	if value == 0 {
+		return "Dark [Apps]"
+	}
+	return "Light [Apps]"
 }

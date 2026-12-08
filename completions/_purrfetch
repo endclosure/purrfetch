@@ -1,0 +1,48 @@
+#compdef purrfetch
+
+_purrfetch() {
+	local -a logos modules subcommands
+	logos=(auto cat small none almalinux alpine amazon arch artix bedrock cachyos centos debian deepin elementary endeavouros fedora gentoo kali linuxmint macos manjaro mx nixos opensuse pop raspbian rocky slackware ubuntu void windows zorin)
+	modules=(os host board bios kernel uptime processes loadavg packages shell resolution de wm theme icons font terminal cpu cputemp gpu sound memory swap disk localip locale battery users all min)
+	subcommands=(spin)
+
+	_arguments -C \
+		'1: :->command' \
+		'*:: :->args'
+
+	case $state in
+	command)
+		_describe 'command' subcommands
+		;;
+	args)
+		if [[ ${words[2]} == spin ]]; then
+			_arguments \
+				'(-l --logo)'{-l,--logo}'[logo to spin]:logo:(${logos[@]})' \
+				'(-s --structure)'{-s,--structure}'[modules to show]:modules:(${modules[@]})' \
+				'--config[import a config]:config:(fastfetch neofetch)' \
+				'--no-color[disable colors]' \
+				'--fps[frames per second]:fps:' \
+				'--time[seconds to spin]:seconds:' \
+				'(-h --help)'{-h,--help}'[show help]'
+			return
+		fi
+		_arguments \
+			'(-l --logo)'{-l,--logo}'[logo to show]:logo:(${logos[@]})' \
+			'(-s --structure)'{-s,--structure}'[modules to show]:modules:(${modules[@]})' \
+			'--config[import a config]:config:(fastfetch neofetch)' \
+			'--separator[text between keys and values]:separator:' \
+			'--key-color[colour for keys]:colour:' \
+			'--logo-width[image logo width in columns]:columns:' \
+			'--palette[show the colour palette rows]' \
+			'--no-color[disable colors]' \
+			'--stdout[print information without a logo]' \
+			'--json[print the gathered information as JSON]' \
+			'--list-logos[list the built-in logos and exit]' \
+			'--version[print the version and exit]' \
+			'-update[install the latest release]' \
+			'(-h --help)'{-h,--help}'[show help]'
+		;;
+	esac
+}
+
+_purrfetch "$@"

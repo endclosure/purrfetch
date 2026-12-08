@@ -12,14 +12,23 @@ var knownModules = map[string]bool{
 	"wm": true, "theme": true, "icons": true, "font": true,
 	"terminal": true, "cpu": true, "gpu": true, "memory": true,
 	"swap": true, "disk": true, "localip": true, "locale": true,
-	"battery": true, "users": true,
+	"battery": true, "users": true, "board": true, "bios": true,
+	"loadavg": true, "processes": true, "cputemp": true, "sound": true,
 }
 
 var moduleAliases = map[string]string{
-	"ip":     "localip",
-	"mem":    "memory",
-	"ram":    "memory",
-	"distro": "os",
+	"ip":          "localip",
+	"mem":         "memory",
+	"ram":         "memory",
+	"distro":      "os",
+	"mainboard":   "board",
+	"motherboard": "board",
+	"load":        "loadavg",
+	"loadaverage": "loadavg",
+	"temp":        "cputemp",
+	"temperature": "cputemp",
+	"sensors":     "cputemp",
+	"audio":       "sound",
 }
 
 var minimalModules = []string{"os", "host", "kernel", "uptime", "shell", "cpu", "memory"}

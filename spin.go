@@ -70,11 +70,15 @@ func runSpin(args []string) {
 	useColor := !noColor && consoleANSI
 
 	in, layoutUsed := buildInfo(imported, structure, explicit["structure"] || explicit["s"])
-	separator := "  "
-	if imported.Separator != "" {
+	in.KeyColor = defaults.KeyColor
+	separator := defaults.Separator
+	if separator == "" {
 		separator = imported.Separator
 	}
-	palette := !layoutUsed
+	if separator == "" {
+		separator = "  "
+	}
+	palette := defaults.Palette && !layoutUsed
 
 	logo, err := loadLogo(logoName, 0, useColor)
 	if err != nil {

@@ -14,16 +14,24 @@ type settings struct {
 	Color     bool
 	Structure string
 	LogoStyle logoStyle
+	Separator string
+	KeyColor  string
+	LogoWidth int
+	Palette   bool
 }
 
 func defaultSettings() settings {
-	return settings{Logo: "auto", Color: true}
+	return settings{Logo: "auto", Color: true, Palette: true}
 }
 
 type configFile struct {
 	Logo      json.RawMessage `json:"logo"`
 	Color     *bool           `json:"color"`
 	Structure *string         `json:"structure"`
+	Separator *string         `json:"separator"`
+	KeyColor  *string         `json:"keyColor"`
+	LogoWidth *int            `json:"logoWidth"`
+	Palette   *bool           `json:"palette"`
 }
 
 func configPath() string {
@@ -68,6 +76,18 @@ func loadSettings() settings {
 	}
 	if cf.Structure != nil {
 		s.Structure = *cf.Structure
+	}
+	if cf.Separator != nil {
+		s.Separator = *cf.Separator
+	}
+	if cf.KeyColor != nil {
+		s.KeyColor = strings.TrimSpace(*cf.KeyColor)
+	}
+	if cf.LogoWidth != nil {
+		s.LogoWidth = *cf.LogoWidth
+	}
+	if cf.Palette != nil {
+		s.Palette = *cf.Palette
 	}
 	return s
 }
