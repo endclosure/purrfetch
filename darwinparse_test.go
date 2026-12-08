@@ -57,13 +57,43 @@ func TestParsePmsetBatt(t *testing.T) {
 	}
 }
 
-func TestParseDisplaysJSON(t *testing.T) {
-	data := []byte(`{"SPDisplaysDataType":[{"sppci_model":"Apple M2","_spdisplays_resolution":"3456 x 2234 @ 120.00Hz"}]}`)
-	gpus, resolution := parseDisplaysJSON(data)
-	if len(gpus) != 1 || gpus[0] != "Apple M2" {
-		t.Errorf("gpus = %v", gpus)
+func TestParseSystemJSONAppleSilicon(t *testing.T) {
+	data := []byte(`{
+		"SPHardwareDataType": [{
+			"machine_name": "MacBook Pro",
+			"machine_model": "Mac17,2",
+			"chip_type": "Apple M5",
+			"physical_memory": "32 GB"
+		}],
+		"SPDisplaysDataType": [{
+			"sppci_model": "Apple M5",
+			"_spdisplays_resolution": "3456 x 2234 @ 120.00Hz"
+		}]
+	}`)
+
+	profile := parseSystemJSON(data)
+	if profile.chip != "Apple M5" {
+		t.Errorf("chip = %q", profile.chip)
 	}
-	if resolution != "3456x2234 @ 120 Hz" {
-		t.Errorf("resolution = %q", resolution)
+	if profile.machine != "MacBook Pro" || profile.model != "Mac17,2" {
+		t.Errorf("machine = %q model = %q", profile.machine, profile.model)
+	}
+	if profile.resolution != "3456x2234 @ 120 Hz" {
+		t.Errorf("resolution = %q", profile.resolution)
+	}
+	if len(profile.gpus) != 1 || profile.gpus[0] != "Apple M5" {
+		t.Errorf("gpus = %v", profile.gpus)
+	}
+}
+
+func TestParseSystemJSONIntel(t *testing.T) {
+	data := []byte(`{"SPHardwareDataType":[{"machine_name":"MacBook Pro","machine_model":"MacBookPro16,1","cpu_type":"Intel Core i7-9750H CPU @ 2.60GHz"}],"SPDisplaysDataType":[{"sppci_model":"AMD Radeon Pro 5300M"}]}`)
+
+	profile := parseSystemJSON(data)
+	if profile.chip != "Intel Core i7-9750H CPU @ 2.60GHz" {
+		t.Errorf("chip = %q", profile.chip)
+	}
+	if len(profile.gpus) != 1 || profile.gpus[0] != "AMD Radeon Pro 5300M" {
+		t.Errorf("gpus = %v", profile.gpus)
 	}
 }

@@ -15,19 +15,15 @@ import (
 	"time"
 )
 
-type displaySummary struct {
-	resolution string
-	gpus       []string
-}
-
 func gather(opts collectOptions) info {
 	user, host := userHost()
 	in := info{Title: user + "@" + host, User: user, Host: host}
 
-	display := asyncValue(displayDarwin)
+	system := asyncValue(systemDarwin)
 
 	in.add("OS", osNameDarwin())
-	in.add("Host", hostModelDarwin())
+	profile := <-system
+	in.add("Host", hostModelDarwin(profile))
 	in.add("Kernel", kernelDarwin())
 	if d, ok := uptimeDarwin(); ok {
 		in.add("Uptime", formatUptime(d))
@@ -38,10 +34,9 @@ func gather(opts collectOptions) info {
 	in.add("Shell", shellName())
 	in.add("Theme", themeDarwin())
 	in.add("Terminal", terminalDarwin())
-	in.add("CPU", cpuDarwin())
-	summary := <-display
-	in.add("Resolution", summary.resolution)
-	in.add("GPU", summary.gpus...)
+	in.add("CPU", cpuDarwin(profile.chip))
+	in.add("Resolution", profile.resolution)
+	in.add("GPU", profile.gpus...)
 	mem, ok := memoryDarwin()
 	if ok {
 		in.add("Memory", mem)
@@ -107,9 +102,14 @@ func osNameDarwin() string {
 	return name
 }
 
-func hostModelDarwin() string {
-	model := sysctl("hw.model")
-	if model != "" {
+func hostModelDarwin(profile systemProfile) string {
+	if profile.machine != "" {
+		return profile.machine
+	}
+	if profile.model != "" {
+		return profile.model
+	}
+	if model := sysctl("hw.model"); model != "" {
 		return model
 	}
 	if hostname, err := os.Hostname(); err == nil {
@@ -197,8 +197,11 @@ func terminalDarwin() string {
 	return strings.TrimSuffix(strings.TrimSuffix(term, "-256color"), "-color")
 }
 
-func cpuDarwin() string {
+func cpuDarwin(chip string) string {
 	model := sysctl("machdep.cpu.brand_string")
+	if model == "" {
+		model = chip
+	}
 	if model == "" {
 		model = sysctl("hw.model")
 	}
@@ -285,14 +288,13 @@ func batteryDarwin() string {
 	return fmt.Sprintf("%d%% [%s]", percent, state)
 }
 
-func displayDarwin() displaySummary {
+func systemDarwin() systemProfile {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 
-	out, err := exec.CommandContext(ctx, "system_profiler", "-json", "SPDisplaysDataType").Output()
+	out, err := exec.CommandContext(ctx, "system_profiler", "-json", "SPHardwareDataType", "SPDisplaysDataType").Output()
 	if err != nil {
-		return displaySummary{}
+		return systemProfile{}
 	}
-	gpus, resolution := parseDisplaysJSON(out)
-	return displaySummary{resolution: resolution, gpus: gpus}
+	return parseSystemJSON(out)
 }

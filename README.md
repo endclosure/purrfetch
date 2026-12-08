@@ -127,7 +127,7 @@ A native Windows build is also published. The setup program installs the
 command for your user, so `purrfetch` works in Command Prompt and PowerShell
 without administrator rights:
 
-1. Download `purrfetch-1.8.0-windows-amd64-setup.exe` (or `-arm64`) from
+1. Download `purrfetch-1.8.1-windows-amd64-setup.exe` (or `-arm64`) from
    Releases and run it.
 2. It copies `purrfetch.exe` to `%LOCALAPPDATA%\Programs\purrfetch`, adds that
    folder to your user `PATH`, registers purrfetch in Settings > Apps, and
@@ -139,7 +139,7 @@ purrfetch
 ```
 
 Terminal windows that were already open keep the old `PATH`; open a new one.
-For unattended setup use `purrfetch-1.8.0-windows-amd64-setup.exe /S`, and
+For unattended setup use `purrfetch-1.8.1-windows-amd64-setup.exe /S`, and
 remove purrfetch from Settings > Apps (or run `uninstall.exe` in the install
 folder). The binaries are not code-signed, so SmartScreen may ask you to
 confirm the download.
@@ -453,11 +453,13 @@ window manager, icons, font, logged-in users and the sound card need Linux;
 WSL2 gives you the full set.
 
 On macOS it reports OS version, hardware model, kernel, uptime, Homebrew
-package count, shell, interface theme, terminal, CPU model and core count,
-display resolution, GPUs, memory, swap, root filesystem usage, local IP
-address, locale and battery, with the Apple-style logo. Resolution and GPU
-information come from a single `system_profiler` call, so the first run may
-pause briefly on a cold system cache.
+package count, shell, interface theme, terminal, the chip name (for example
+`Apple M5`, or the Intel CPU model), display resolution, GPUs, memory, swap,
+root filesystem usage, local IP address, locale and battery, with the
+Apple-style logo. The chip, model, resolution and GPU information come from a
+single `system_profiler` call, and the CPU falls back to `sysctl
+machdep.cpu.brand_string` and then `hw.model`, so Apple silicon is named
+rather than reported as `arm64`.
 
 ## Shell completions
 
