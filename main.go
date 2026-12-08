@@ -124,9 +124,6 @@ func main() {
 	render(in, logo, logoColors(cfg.logo), !cfg.noColor, separator, palette)
 }
 
-// loadImport reads the config named by --config, or the fastfetch-style
-// config.jsonc in the config directory when no path was given. The boolean
-// reports whether --config was passed explicitly.
 func loadImport(spec string) (importedConfig, bool) {
 	explicit := spec != ""
 	if !explicit {
@@ -143,9 +140,6 @@ func loadImport(spec string) (importedConfig, bool) {
 	return imported, explicit
 }
 
-// buildInfo gathers the system information and arranges it the way the config
-// asks: an imported fastfetch layout wins over the module list. The boolean
-// reports whether a layout was used, which replaces the palette.
 func buildInfo(imported importedConfig, structure string, explicitStructure bool) (info, bool) {
 	layoutUsed := len(imported.Layout) > 0 && !explicitStructure
 	opts := collectOptions{}

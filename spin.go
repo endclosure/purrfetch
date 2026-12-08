@@ -53,8 +53,6 @@ func runSpin(args []string) {
 		structure = imported.Structure
 	}
 
-	// Spin draws every frame as text, so a logo configured as an image (or as
-	// "none") falls back to the detected distro logo instead.
 	if !explicit["logo"] && !explicit["l"] && (isImagePath(logoName) || strings.EqualFold(logoName, "none")) {
 		logoName = "auto"
 	}

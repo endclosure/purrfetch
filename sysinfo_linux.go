@@ -84,8 +84,6 @@ var (
 	osReleaseData osRelease
 )
 
-// readOSRelease reads /etc/os-release once per run: it does not change under a
-// running purrfetch, and both the OS name and the logo detection want it.
 func readOSRelease() osRelease {
 	osReleaseOnce.Do(func() {
 		osReleaseData = parseOSRelease(readFile("/etc/os-release"))
@@ -256,8 +254,6 @@ func countPrefixedLines(path, prefix string) int {
 	}
 	defer file.Close()
 
-	// Stream the database instead of splitting it: /var/lib/dpkg/status can be
-	// tens of megabytes, and only the matching lines matter here.
 	want := []byte(prefix)
 	count := 0
 	scanner := bufio.NewScanner(file)
@@ -349,8 +345,6 @@ var (
 	wmValue string
 )
 
-// windowManager scans every /proc entry, so the result is cached: gather and
-// the imported-layout path both ask for it.
 func windowManager() string {
 	wmOnce.Do(func() { wmValue = detectWindowManager() })
 	return wmValue
@@ -637,9 +631,6 @@ var (
 	gtkCache = map[string]string{}
 )
 
-// gtkSetting caches gsettings answers for the run: the theme module and the
-// imported-layout wmtheme module both ask for the GTK theme, and each miss is a
-// short-lived subprocess.
 func gtkSetting(key string) string {
 	gtkMu.Lock()
 	value, ok := gtkCache[key]

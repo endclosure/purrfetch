@@ -35,8 +35,6 @@ type release struct {
 	Assets []releaseAsset `json:"assets"`
 }
 
-// runUpdate checks the latest GitHub release and, when it is newer than this
-// build, downloads and installs the matching binary over the running one.
 func runUpdate() {
 	target, err := executablePath()
 	if err != nil {
@@ -110,8 +108,6 @@ func fetchLatestRelease(client *http.Client) (release, error) {
 	return rel, nil
 }
 
-// applyRelease downloads the asset for this platform from rel and installs it
-// over target.
 func applyRelease(client *http.Client, rel release, target string) error {
 	latest := strings.TrimPrefix(strings.TrimSpace(rel.Tag), "v")
 	asset, ok := chooseAsset(rel, latest, runtime.GOOS, runtime.GOARCH)
@@ -163,8 +159,6 @@ func download(client *http.Client, url string, size int64) ([]byte, error) {
 	return data, nil
 }
 
-// assetName is the release asset name purrfetch publishes for a version and
-// platform, e.g. purrfetch-1.7.0-windows-amd64.zip.
 func assetName(ver, goos, goarch string) (string, bool) {
 	osName := platformOS(goos)
 	arch := platformArch(goarch)
@@ -196,8 +190,6 @@ func platformArch(goarch string) string {
 	return ""
 }
 
-// chooseAsset prefers the exact published name and falls back to any archive
-// that names this platform, so a renamed asset still updates.
 func chooseAsset(rel release, ver, goos, goarch string) (releaseAsset, bool) {
 	if name, ok := assetName(ver, goos, goarch); ok {
 		for _, a := range rel.Assets {
@@ -314,8 +306,6 @@ func executablePath() (string, error) {
 	return exe, nil
 }
 
-// replaceBinary writes data next to target and moves it into place, so a
-// failure part way through leaves the old binary usable.
 func replaceBinary(target string, data []byte) error {
 	dir := filepath.Dir(target)
 	mode := os.FileMode(0o755)
@@ -324,7 +314,7 @@ func replaceBinary(target string, data []byte) error {
 	}
 
 	if runtime.GOOS == "windows" {
-		// Leftover from an earlier update while the old file was still in use.
+
 		_ = os.Remove(target + ".old")
 	}
 
@@ -351,7 +341,7 @@ func replaceBinary(target string, data []byte) error {
 	}
 
 	if runtime.GOOS == "windows" {
-		// A running .exe cannot be overwritten but it can be renamed.
+
 		old := target + ".old"
 		if err := os.Rename(target, old); err != nil {
 			return fmt.Errorf("cannot replace %s: %w%s", target, err, elevationHint())
@@ -387,8 +377,6 @@ func humanSize(n int64) string {
 	return fmt.Sprintf("%.1f MiB", float64(n)/(1<<20))
 }
 
-// compareVersions compares dotted numeric versions, ignoring a leading "v" and
-// any pre-release suffix. It returns 1, 0 or -1.
 func compareVersions(a, b string) int {
 	as := versionParts(a)
 	bs := versionParts(b)

@@ -72,13 +72,6 @@ func loadSettings() settings {
 	return s
 }
 
-// parseLogoSetting reads the "logo" key of purrfetch's own config. It accepts
-// a plain string as before and the object form fastfetch uses, so both
-//
-//	"logo": "C:/art.txt"
-//	"logo": {"source": "C:/art.txt", "color": {"1": "magenta"}}
-//
-// work. The boolean is false when the value is neither.
 func parseLogoSetting(raw json.RawMessage) (string, logoStyle, bool) {
 	if len(raw) == 0 {
 		return "", logoStyle{}, true
