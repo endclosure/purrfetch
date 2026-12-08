@@ -132,32 +132,52 @@ func parsePmsetBatt(s string) (int, string, bool) {
 	return percent, state, true
 }
 
-func parseDisplaysJSON(data []byte) ([]string, string) {
+type systemProfile struct {
+	chip       string
+	machine    string
+	model      string
+	resolution string
+	gpus       []string
+}
+
+func parseSystemJSON(data []byte) systemProfile {
 	var root map[string]any
 	if json.Unmarshal(data, &root) != nil {
-		return nil, ""
+		return systemProfile{}
 	}
 
+	var profile systemProfile
 	seen := map[string]bool{}
-	var gpus []string
-	resolution := ""
 
 	var walk func(any)
 	walk = func(node any) {
 		switch value := node.(type) {
 		case map[string]any:
 			for key, item := range value {
+				text, isText := item.(string)
 				switch key {
+				case "chip_type", "cpu_type":
+					if isText && profile.chip == "" {
+						profile.chip = cleanProfileValue(text)
+					}
+				case "machine_name":
+					if isText && profile.machine == "" {
+						profile.machine = cleanProfileValue(text)
+					}
+				case "machine_model":
+					if isText && profile.model == "" {
+						profile.model = cleanProfileValue(text)
+					}
 				case "sppci_model":
-					if name, ok := item.(string); ok {
-						if name = strings.Join(strings.Fields(name), " "); name != "" && !seen[name] {
+					if isText {
+						if name := cleanProfileValue(text); name != "" && !seen[name] {
 							seen[name] = true
-							gpus = append(gpus, name)
+							profile.gpus = append(profile.gpus, name)
 						}
 					}
 				case "_spdisplays_resolution", "spdisplays_resolution":
-					if text, ok := item.(string); ok && resolution == "" {
-						resolution = normalizeResolution(text)
+					if isText && profile.resolution == "" {
+						profile.resolution = normalizeResolution(text)
 					}
 				}
 				walk(item)
@@ -170,8 +190,12 @@ func parseDisplaysJSON(data []byte) ([]string, string) {
 	}
 	walk(root)
 
-	sort.Strings(gpus)
-	return gpus, resolution
+	sort.Strings(profile.gpus)
+	return profile
+}
+
+func cleanProfileValue(s string) string {
+	return strings.Join(strings.Fields(s), " ")
 }
 
 func normalizeResolution(s string) string {
