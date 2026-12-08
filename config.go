@@ -6,12 +6,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 type settings struct {
 	Logo      string
 	Color     bool
 	Structure string
+	LogoStyle logoStyle
 }
 
 func defaultSettings() settings {
@@ -19,9 +21,9 @@ func defaultSettings() settings {
 }
 
 type configFile struct {
-	Logo      *string `json:"logo"`
-	Color     *bool   `json:"color"`
-	Structure *string `json:"structure"`
+	Logo      json.RawMessage `json:"logo"`
+	Color     *bool           `json:"color"`
+	Structure *string         `json:"structure"`
 }
 
 func configPath() string {
@@ -52,9 +54,15 @@ func loadSettings() settings {
 		fmt.Fprintf(os.Stderr, "purrfetch: %s: %v\n", path, err)
 		return s
 	}
-	if cf.Logo != nil && *cf.Logo != "" {
-		s.Logo = *cf.Logo
+
+	logo, style, ok := parseLogoSetting(cf.Logo)
+	if !ok {
+		fmt.Fprintf(os.Stderr, "purrfetch: %s: \"logo\" must be a name, a path, or an object with \"source\"\n", path)
 	}
+	if logo != "" {
+		s.Logo = logo
+	}
+	s.LogoStyle = style
 	if cf.Color != nil {
 		s.Color = *cf.Color
 	}
@@ -62,4 +70,28 @@ func loadSettings() settings {
 		s.Structure = *cf.Structure
 	}
 	return s
+}
+
+// parseLogoSetting reads the "logo" key of purrfetch's own config. It accepts
+// a plain string as before and the object form fastfetch uses, so both
+//
+//	"logo": "C:/art.txt"
+//	"logo": {"source": "C:/art.txt", "color": {"1": "magenta"}}
+//
+// work. The boolean is false when the value is neither.
+func parseLogoSetting(raw json.RawMessage) (string, logoStyle, bool) {
+	if len(raw) == 0 {
+		return "", logoStyle{}, true
+	}
+
+	var name string
+	if json.Unmarshal(raw, &name) == nil {
+		return strings.TrimSpace(name), logoStyle{}, true
+	}
+
+	obj, ok := parseLogoObject(raw)
+	if !ok {
+		return "", logoStyle{}, false
+	}
+	return obj.logoSource(), obj.style(), true
 }

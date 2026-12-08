@@ -23,6 +23,7 @@ type importedConfig struct {
 	Logo        string
 	LogoIgnored bool
 	LogoWidth   int
+	LogoStyle   logoStyle
 	Structure   string
 	Separator   string
 	Labels      map[string]string
@@ -249,6 +250,7 @@ func parseFastfetch(data []byte) (importedConfig, error) {
 	}
 	out.Logo, out.LogoIgnored = fastfetchLogo(file.Logo)
 	out.LogoWidth = fastfetchLogoWidth(file.Logo)
+	out.LogoStyle = fastfetchLogoStyle(file.Logo)
 
 	ids := make([]string, 0, len(file.Modules))
 	seen := make(map[string]bool, len(file.Modules))
@@ -368,6 +370,16 @@ func fastfetchLogo(raw json.RawMessage) (string, bool) {
 		return "small", false
 	}
 	return "", false
+}
+
+// fastfetchLogoStyle keeps "logo.color" and "logo.padding" for the imported
+// layout, so a fastfetch config's custom art looks the same here.
+func fastfetchLogoStyle(raw json.RawMessage) logoStyle {
+	obj, ok := parseLogoObject(raw)
+	if !ok {
+		return logoStyle{}
+	}
+	return obj.style()
 }
 
 func fastfetchLogoWidth(raw json.RawMessage) int {
