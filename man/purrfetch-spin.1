@@ -1,0 +1,44 @@
+.TH PURRFETCH-SPIN 1 "December 2026" "purrfetch 1.8.0" "User Commands"
+.SH NAME
+purrfetch spin \- rotate the logo in place
+.SH SYNOPSIS
+.B purrfetch spin
+[\fIOPTIONS\fR]
+.SH DESCRIPTION
+Rotates the logo around its vertical axis while the information beside it
+stays still, like fastfetch's \fBspin\fP logo type. Every frame is drawn as
+characters, so the animation always uses text art: if the configuration sets
+an image logo, the detected distribution logo spins instead. The animation
+needs a terminal; when the output is piped one static frame is printed. The
+cursor is restored on exit, including Ctrl+C.
+.SH OPTIONS
+.TP
+.BR \-l ", " \-\-logo " " \fINAME\fR
+Logo to spin. Defaults to the configured logo, or the detected one.
+.TP
+.BR \-s ", " \-\-structure " " \fILIST\fR
+Modules to show beside the logo, as in \fBpurrfetch\fP(1).
+.TP
+.B \-\-config \fISPEC\fR
+Import a fastfetch or neofetch config, or any config file.
+.TP
+.B \-\-no\-color
+Spin without ANSI colours.
+.TP
+.B \-\-fps \fIRATE\fR
+Frames per second, 1 to 120. The default is 20.
+.TP
+.B \-\-time \fISECONDS\fR
+How long to spin. The default is 2.5; \fB0\fP spins until interrupted.
+.TP
+.BR \-h ", " \-\-help
+Show the option list.
+.SH EXAMPLES
+.TP
+.B purrfetch spin
+Spin the detected logo for 2.5 seconds.
+.TP
+.B purrfetch spin \-\-time 0
+Spin until Ctrl+C.
+.SH SEE ALSO
+.BR purrfetch (1)

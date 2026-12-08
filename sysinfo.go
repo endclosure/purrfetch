@@ -21,12 +21,13 @@ type field struct {
 }
 
 type info struct {
-	Title   string   `json:"title"`
-	User    string   `json:"user"`
-	Host    string   `json:"host"`
-	Compact bool     `json:"-"`
-	Footer  []string `json:"-"`
-	Fields  []field  `json:"fields"`
+	Title    string   `json:"title"`
+	User     string   `json:"user"`
+	Host     string   `json:"host"`
+	Compact  bool     `json:"-"`
+	KeyColor string   `json:"-"`
+	Footer   []string `json:"-"`
+	Fields   []field  `json:"fields"`
 }
 
 func (i *info) addArgs(key string, args []string, values ...string) {
@@ -208,6 +209,40 @@ func cleanDMI(value string) string {
 		return ""
 	}
 	return value
+}
+
+func joinDMI(parts ...string) string {
+	out := make([]string, 0, len(parts))
+	lowered := make([]string, 0, len(parts))
+	for _, part := range parts {
+		part = strings.Join(strings.Fields(part), " ")
+		if part == "" {
+			continue
+		}
+		key := strings.ToLower(part)
+		duplicate := false
+		for _, have := range lowered {
+			if strings.Contains(have, key) || strings.Contains(key, have) {
+				duplicate = true
+				break
+			}
+		}
+		if duplicate {
+			continue
+		}
+		out = append(out, part)
+		lowered = append(lowered, key)
+	}
+	return strings.Join(out, " ")
+}
+
+func locale() string {
+	for _, key := range []string{"LC_ALL", "LC_CTYPE", "LANG"} {
+		if value := strings.TrimSpace(os.Getenv(key)); value != "" {
+			return value
+		}
+	}
+	return ""
 }
 
 type diskEntry struct {

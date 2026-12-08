@@ -9,10 +9,12 @@ specs on the right, a colour palette, a `spin` animation, selectable modules,
 JSON output, and a fastfetch-compatible `config.jsonc` (plus neofetch config
 import).
 
-`purrfetch` is a single self-contained binary. It reads information straight
-from `/proc`, `/sys` and the environment instead of forking helper programs,
-so it has no runtime dependencies and no per-field process spawning (only the
-optional GTK and `who` lookups do).
+`purrfetch` is a single self-contained binary. On Linux it reads information
+straight from `/proc`, `/sys` and the environment instead of forking helper
+programs, so it has no runtime dependencies and no per-field process spawning
+(only the optional GTK, `who` and `nvidia-smi` lookups do). On macOS it uses
+`sysctl` plus one `system_profiler` call for displays, and on Windows the
+registry and Win32 APIs.
 
 ```
    /\_____/\        you@host
@@ -47,6 +49,8 @@ From this directory:
 ```sh
 make                    # builds ./purrfetch
 sudo make install       # installs to /usr/local/bin/purrfetch
+sudo make install-man           # purrfetch(1) and purrfetch-spin(1)
+sudo make install-completions   # bash, zsh and fish completions
 ```
 
 Pick another prefix, or install without root:
@@ -123,7 +127,7 @@ A native Windows build is also published. The setup program installs the
 command for your user, so `purrfetch` works in Command Prompt and PowerShell
 without administrator rights:
 
-1. Download `purrfetch-1.6.1-windows-amd64-setup.exe` (or `-arm64`) from
+1. Download `purrfetch-1.8.0-windows-amd64-setup.exe` (or `-arm64`) from
    Releases and run it.
 2. It copies `purrfetch.exe` to `%LOCALAPPDATA%\Programs\purrfetch`, adds that
    folder to your user `PATH`, registers purrfetch in Settings > Apps, and
@@ -135,7 +139,7 @@ purrfetch
 ```
 
 Terminal windows that were already open keep the old `PATH`; open a new one.
-For unattended setup use `purrfetch-1.6.1-windows-amd64-setup.exe /S`, and
+For unattended setup use `purrfetch-1.8.0-windows-amd64-setup.exe /S`, and
 remove purrfetch from Settings > Apps (or run `uninstall.exe` in the install
 folder). The binaries are not code-signed, so SmartScreen may ask you to
 confirm the download.
@@ -210,6 +214,10 @@ purrfetch --config ./my.jsonc    # import any config file (format detected)
 purrfetch -s min                 # just the essentials
 purrfetch -s "os:kernel:cpu"     # choose modules and their order
 purrfetch -s "all:-gpu"          # everything except the GPU
+purrfetch --separator " │ "      # custom gap between keys and values
+purrfetch --key-color cyan       # one colour for every key
+purrfetch --logo-width 40        # wider image logos
+purrfetch --palette=false        # hide the colour palette rows
 ```
 
 ## Spin
@@ -241,14 +249,16 @@ Ctrl+C.
 you write is the order they are displayed:
 
 ```
-os  host  kernel  uptime  packages  shell  resolution  de  wm  theme  icons
-font  terminal  cpu  gpu  memory  swap  disk  localip  locale  battery  users
+os  host  board  bios  kernel  uptime  processes  loadavg  packages  shell
+resolution  de  wm  theme  icons  font  terminal  cpu  cputemp  gpu  sound
+memory  swap  disk  localip  locale  battery  users
 ```
 
 Keywords: `all` (everything, the default) and `min` (os, host, kernel, uptime,
 shell, cpu, memory). Prefix a name with `-` to hide it, e.g. `all:-gpu`.
-Short aliases `ip`, `mem`, `ram` and `distro` also work. Unknown names are
-reported on stderr.
+Short aliases `ip`, `mem`, `ram`, `distro`, `mainboard`, `motherboard`,
+`load`, `loadaverage`, `temp`, `temperature`, `sensors` and `audio` also work.
+Unknown names are reported on stderr.
 
 Modules that cannot be determined on your machine are skipped rather than
 printed as `unknown`.
@@ -266,8 +276,9 @@ it, and command-line flags win over both.
 
 The simpler `~/.config/purrfetch/config.json` (or
 `$XDG_CONFIG_HOME/purrfetch/config.json`) is still supported for setting
-`logo`, `color` and `structure`; a `config.jsonc` layout takes precedence
-over it. Create it with:
+`logo`, `color`, `structure`, `separator`, `keyColor`, `logoWidth` and
+`palette`; a `config.jsonc` layout takes precedence over it.
+ Create it with:
 
 ```sh
 mkdir -p ~/.config/purrfetch
@@ -285,6 +296,10 @@ EOF
 | `logo` | string or object | `"auto"`, `"cat"`, `"small"`, `"none"`, a bundled distro name, or a path to your own ASCII art file. The object form `{"source": ..., "color": {...}, "padding": {...}}` colours and pads that art |
 | `color` | bool | `false` is the same as `--no-color` |
 | `structure` | string | modules and their order, same syntax as `--structure` |
+| `separator` | string | text between keys and values, two spaces by default |
+| `keyColor` | string | colour for the keys: a name, `0`–`255`, or `#rrggbb` |
+| `logoWidth` | number | image logo width in columns, 32 by default |
+| `palette` | bool | `false` hides the colour palette rows |
 
 Command-line flags override the file; `NO_COLOR=1` overrides colour in both.
 A malformed config is reported on stderr and ignored.
@@ -397,33 +412,104 @@ a config, `"logo": {"source": "art.txt", "color": {"1": "magenta"},
 "padding": {"right": 2}}` colours and pads that art (see
 [Configuration](#configuration)).
 
-Image files also work as logos. In kitty and ghostty the original image is
-sent through the kitty graphics protocol, so it appears at full resolution
-beside the text. Other terminals (including VS Code's integrated terminal,
-which has no inline-image support) get half-block ANSI art with transparency
-preserved, and `--no-color` renders that as a monochrome brightness ramp.
-`logo.width` in the fastfetch config controls the image width; without one it
-defaults to 32 columns. Set `PURRFETCH_LOGO_PROTOCOL=halfblock` to force the
-text-art fallback.
+Image files also work as logos, through one of three protocols:
+
+- **kitty** — in kitty and ghostty the original image is sent through the
+  kitty graphics protocol, so it appears at full resolution beside the text.
+- **iTerm2** — iTerm2, WezTerm, mintty and Tabby get the iTerm2 inline-image
+  escape sequence, also at full resolution.
+- **halfblock** — everything else (including VS Code's integrated terminal,
+  which has no inline-image support) gets half-block ANSI art with
+  transparency preserved; `--no-color` renders that as a monochrome
+  brightness ramp.
+
+`--logo-width`, `logoWidth` in `config.json`, or `logo.width` in a fastfetch
+config set the image width in columns; without one it defaults to 32. Set
+`PURRFETCH_LOGO_PROTOCOL` to `kitty`, `iterm` or `halfblock` to force a
+protocol.
 
 ## What it reports
 
-On Linux: distribution, hardware model or hostname, kernel, uptime, package
-count (dpkg/pacman/apk/rpm), shell, screen resolution, desktop environment,
-window manager and its theme, GTK theme, icons and font, terminal, CPU and
-clock speed, GPUs (via `lspci` when available), memory, swap, root filesystem
-usage with device, local IP address (IPv4 or IPv6), locale, battery, logged-in
-users, login manager, MPRIS media (via `playerctl`), custom commands, and
-date/time with fastfetch-style formats.
+On Linux: distribution, hardware model or hostname, motherboard, BIOS version
+and date, kernel, uptime, process count, load average, package count
+(dpkg/pacman/apk/rpm/flatpak), shell, screen resolution, desktop environment,
+window manager and its theme, GTK theme, icons and font, terminal, CPU model
+and clock speed, CPU temperature (`hwmon` or thermal zones), GPUs, sound card,
+memory, swap, filesystem usage with device, local IP address (IPv4 or IPv6),
+locale, battery, logged-in users, login manager, MPRIS media (via
+`playerctl`), custom commands, and date/time with fastfetch-style formats.
 
-On native Windows it reports OS (edition and version), hardware model, kernel
-build, uptime, shell, screen resolution, terminal, CPU, GPUs, memory, swap,
-fixed drives, local IP address, locale and battery, with the matching logo.
-Desktop environment, window manager, themes, icons, font, package counts and
-logged-in users need Linux; WSL2 gives you the full set.
+GPU detection prefers `nvidia-smi` (name, VRAM and a `[Discrete]` marker),
+then `/sys/class/drm` for driver and vendor information matched against
+`lspci` names, so machines without `lspci` still report something and
+i915/xe adapters are marked `[Integrated]`.
 
-On macOS it still builds and prints a reduced set of information (OS, kernel,
-shell, terminal, architecture) with the matching logo.
+On native Windows it reports OS (edition and version), hardware model,
+motherboard, BIOS version and date, kernel build, uptime, process count,
+installed program count from the registry, shell, screen resolution, app
+theme, terminal, CPU, GPUs (with VRAM), memory, swap, fixed drives, local IP
+address, locale and battery, with the matching logo. Desktop environment,
+window manager, icons, font, logged-in users and the sound card need Linux;
+WSL2 gives you the full set.
+
+On macOS it reports OS version, hardware model, kernel, uptime, Homebrew
+package count, shell, interface theme, terminal, CPU model and core count,
+display resolution, GPUs, memory, swap, root filesystem usage, local IP
+address, locale and battery, with the Apple-style logo. Resolution and GPU
+information come from a single `system_profiler` call, so the first run may
+pause briefly on a cold system cache.
+
+## Shell completions
+
+Bash, zsh and fish completions live in `completions/`. Install them with
+`make install-completions`, or copy them by hand:
+
+```sh
+cp completions/purrfetch.bash ~/.local/share/bash-completion/completions/purrfetch
+cp completions/_purrfetch     ~/.local/share/zsh/site-functions/_purrfetch
+cp completions/purrfetch.fish ~/.config/fish/completions/purrfetch.fish
+```
+
+They complete the flags, the bundled logo names, the module names, and the
+`spin` subcommand with its own options.
+
+## Man pages
+
+`man/purrfetch.1` and `man/purrfetch-spin.1` document the commands. Install
+them with `make install-man`, then run `man purrfetch`. To read them without
+installing:
+
+```sh
+man ./man/purrfetch.1
+```
+
+## Benchmarks
+
+`make bench` runs the Go micro-benchmarks and then compares wall-clock runs
+with `hyperfine` when it is installed:
+
+```sh
+make bench
+# or directly
+go test -run '^$' -bench . -benchmem .
+```
+
+The micro-benchmarks cover the hot paths that run on every invocation:
+
+| Benchmark | ns/op | B/op | allocs/op |
+| --- | ---: | ---: | ---: |
+| `ExpandFormatPlain` | 128.0 | 32 | 1 |
+| `ExpandFormatColor` | 1277 | 152 | 6 |
+| `InfoLines` | 5475 | 2225 | 61 |
+| `ApplyStructure` | 2970 | 1040 | 40 |
+| `LogoColorAt` | 7.76 | 0 | 0 |
+| `StripANSI` | 693.0 | 48 | 3 |
+
+Measured with Go 1.27.4 on Windows 11, Intel Core i5-11400F. Wall-clock runs
+from Git Bash averaged 112 ms for `purrfetch --stdout` and 58 ms for
+`purrfetch --version`, so most of the time is process creation and module
+collection rather than rendering; run `scripts/bench.sh` on your machine for
+comparable numbers against fastfetch and neofetch.
 
 ## Credits
 

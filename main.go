@@ -8,15 +8,18 @@ import (
 	"strings"
 )
 
-const version = "1.7.2"
+const version = "1.8.0"
 
 type config struct {
 	logo         string
 	structure    string
 	importConfig string
+	separator    string
+	keyColor     string
 	logoWidth    int
 	logoStyle    logoStyle
 	noColor      bool
+	palette      bool
 	stdout       bool
 	asJSON       bool
 	listLogos    bool
@@ -38,6 +41,10 @@ func main() {
 	flag.StringVar(&cfg.structure, "structure", defaults.Structure, "modules to show, in order, e.g. \"os:kernel:cpu\" or \"all:-gpu\"")
 	flag.StringVar(&cfg.structure, "s", defaults.Structure, "shorthand for --structure")
 	flag.StringVar(&cfg.importConfig, "config", "", "import a config: fastfetch, neofetch, or a path to a config file")
+	flag.StringVar(&cfg.separator, "separator", defaults.Separator, "text between keys and values")
+	flag.StringVar(&cfg.keyColor, "key-color", defaults.KeyColor, "colour for keys: a name, 0-255, or #rrggbb")
+	flag.IntVar(&cfg.logoWidth, "logo-width", defaults.LogoWidth, "image logo width in columns")
+	flag.BoolVar(&cfg.palette, "palette", defaults.Palette, "show the colour palette rows")
 	flag.BoolVar(&cfg.noColor, "no-color", !defaults.Color, "disable colors")
 	flag.BoolVar(&cfg.stdout, "stdout", false, "print information without a logo")
 	flag.BoolVar(&cfg.asJSON, "json", false, "print the gathered information as JSON")
@@ -57,7 +64,7 @@ func main() {
 	if imported.Logo != "" && !explicit["logo"] && !explicit["l"] {
 		cfg.logo = imported.Logo
 	}
-	if imported.LogoWidth > 0 && !explicit["logo"] && !explicit["l"] {
+	if imported.LogoWidth > 0 && !explicit["logo"] && !explicit["l"] && !explicit["logo-width"] {
 		cfg.logoWidth = imported.LogoWidth
 	}
 	if imported.Structure != "" && !explicit["structure"] && !explicit["s"] {
@@ -92,13 +99,17 @@ func main() {
 		return
 	}
 
-	separator := "  "
-	if imported.Separator != "" {
+	separator := cfg.separator
+	if separator == "" {
 		separator = imported.Separator
+	}
+	if separator == "" {
+		separator = "  "
 	}
 
 	in, layoutUsed := buildInfo(imported, cfg.structure, explicit["structure"] || explicit["s"])
-	palette := !layoutUsed
+	in.KeyColor = cfg.keyColor
+	palette := cfg.palette && !layoutUsed
 
 	if cfg.asJSON {
 		out, err := json.MarshalIndent(in, "", "  ")
@@ -109,11 +120,13 @@ func main() {
 		return
 	}
 
-	if cfg.logo != "" && isImagePath(cfg.logo) && supportedImage(cfg.logo) && kittyCapable() && isTerminal(os.Stdout) {
-		if err := renderKitty(in, cfg.logo, cfg.logoWidth, !cfg.noColor, separator, palette); err != nil {
-			fatal(err)
+	if cfg.logo != "" && isImagePath(cfg.logo) && supportedImage(cfg.logo) && isTerminal(os.Stdout) {
+		if protocol := imageProtocolFor(); protocol != protocolHalfblock {
+			if err := renderImage(in, cfg.logo, cfg.logoWidth, !cfg.noColor, separator, palette, protocol); err != nil {
+				fatal(err)
+			}
+			return
 		}
-		return
 	}
 
 	logo, err := loadLogo(cfg.logo, cfg.logoWidth, !cfg.noColor)
@@ -177,14 +190,16 @@ Options:
 	flag.PrintDefaults()
 	fmt.Fprintf(os.Stderr, `
 Modules for --structure:
-  os host kernel uptime packages shell resolution de wm theme icons font
-  terminal cpu gpu memory swap disk localip locale battery users
+  os host board bios kernel uptime processes loadavg packages shell resolution
+  de wm theme icons font terminal cpu cputemp gpu sound memory swap disk
+  localip locale battery users
   "all" and "min" are keywords; prefix a name with "-" to hide it.
 
 Config:
   ~/.config/purrfetch/config.json (Linux, macOS) or
-  %%AppData%%\purrfetch\config.json (Windows) may set "logo", "color"
-  and "structure". "logo" is a name or art file, or an object such as
+  %%AppData%%\purrfetch\config.json (Windows) may set "logo", "color",
+  "structure", "separator", "keyColor", "logoWidth" and "palette".
+  "logo" is a name or art file, or an object such as
   {"source": "art.txt", "color": {"1": "magenta"}, "padding": {"right": 2}}.
 
 Examples:

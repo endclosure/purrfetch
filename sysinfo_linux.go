@@ -28,10 +28,14 @@ func gather(opts collectOptions) info {
 
 	in.add("OS", osName())
 	in.add("Host", hostModel(opts.hostname))
+	in.add("Board", boardModel())
+	in.add("BIOS", biosInfo())
 	in.add("Kernel", kernelVersion())
 	if d, ok := uptime(); ok {
 		in.add("Uptime", formatUptime(d))
 	}
+	in.add("Processes", processes())
+	in.add("Load Avg", loadAverage())
 	if p, ok := packages(); ok {
 		in.add("Packages", p)
 	}
@@ -57,7 +61,9 @@ func gather(opts collectOptions) info {
 	in.add("Font", <-font)
 	in.add("Terminal", terminal())
 	in.add("CPU", cpuModel())
+	in.add("CPU Temp", cpuTemp())
 	in.add("GPU", (<-gpuList)...)
+	in.add("Sound", soundCard())
 	mem := meminfo()
 	in.add("Memory", memory(mem))
 	in.add("Swap", swap(mem))
@@ -486,23 +492,163 @@ var (
 	clockSuffix = regexp.MustCompile(`\s*@\s*[0-9.]+\s*GHz\s*$`)
 )
 
+type graphicsCard struct {
+	address string
+	vendor  string
+	driver  string
+}
+
+var pciVendors = map[string]string{
+	"0x10de": "NVIDIA",
+	"0x1002": "AMD",
+	"0x8086": "Intel",
+	"0x13b5": "ARM",
+	"0x106b": "Apple",
+	"0x1414": "Microsoft",
+	"0x15ad": "VMware",
+	"0x1af4": "Red Hat",
+	"0x1234": "QEMU",
+}
+
 func gpus() []string {
-	var result []string
-	if out, err := exec.Command("nvidia-smi", "--query-gpu=name", "--format=csv,noheader").Output(); err == nil {
-		for _, line := range splitLines(string(out)) {
-			if line = strings.TrimSpace(line); line != "" {
-				result = append(result, line+" [Discrete]")
-			}
-		}
-	}
-	if len(result) > 0 {
-		return result
+	if names := nvidiaGPUModels(); len(names) > 0 {
+		return names
 	}
 
+	cards := drmCards()
+	names := lspciGPUNames()
+	used := make(map[string]bool, len(cards))
+
+	var result []string
+	for _, card := range cards {
+		name := names[card.address]
+		if name == "" {
+			name = card.model()
+		}
+		used[card.address] = true
+		result = appendUnique(result, card.annotate(name))
+	}
+	for address, name := range names {
+		if address == "" || used[address] {
+			continue
+		}
+		result = appendUnique(result, name)
+	}
+	return result
+}
+
+func appendUnique(list []string, value string) []string {
+	value = strings.Join(strings.Fields(value), " ")
+	if value == "" {
+		return list
+	}
+	for _, have := range list {
+		if have == value {
+			return list
+		}
+	}
+	return append(list, value)
+}
+
+func nvidiaGPUModels() []string {
+	out, err := exec.Command("nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader,nounits").Output()
+	if err != nil {
+		return nil
+	}
+
+	var models []string
+	for _, line := range splitLines(string(out)) {
+		if line = strings.TrimSpace(line); line == "" {
+			continue
+		}
+		name, memory, _ := strings.Cut(line, ",")
+		name = strings.Join(strings.Fields(name), " ")
+		if name == "" {
+			continue
+		}
+		if mib, err := strconv.ParseUint(strings.TrimSpace(memory), 10, 64); err == nil && mib > 0 {
+			name += fmt.Sprintf(" (%s)", humanBytes(mib<<20))
+		}
+		models = appendUnique(models, name+" [Discrete]")
+	}
+	return models
+}
+
+func drmCards() []graphicsCard {
+	paths, _ := filepath.Glob("/sys/class/drm/card[0-9]*")
+	sort.Strings(paths)
+
+	var cards []graphicsCard
+	for _, path := range paths {
+		device := filepath.Join(path, "device")
+		if info, err := os.Stat(device); err != nil || !info.IsDir() {
+			continue
+		}
+
+		card := graphicsCard{
+			address: pciAddress(device),
+			vendor:  strings.TrimSpace(readFile(filepath.Join(device, "vendor"))),
+		}
+		for _, line := range splitLines(readFile(filepath.Join(device, "uevent"))) {
+			if value, ok := strings.CutPrefix(line, "DRIVER="); ok {
+				card.driver = strings.TrimSpace(value)
+			}
+		}
+		cards = append(cards, card)
+	}
+	return cards
+}
+
+func pciAddress(device string) string {
+	resolved, err := filepath.EvalSymlinks(device)
+	if err != nil {
+		resolved = device
+	}
+	address := filepath.Base(resolved)
+	return strings.TrimPrefix(address, "0000:")
+}
+
+func (c graphicsCard) model() string {
+	vendor, ok := pciVendors[c.vendor]
+	if !ok {
+		vendor = c.vendor
+	}
+	if vendor == "" {
+		return ""
+	}
+	if c.driver != "" {
+		return vendor + " Graphics (" + c.driver + ")"
+	}
+	return vendor + " Graphics"
+}
+
+func (c graphicsCard) tag() string {
+	switch c.driver {
+	case "nvidia", "nvidia-drm", "nouveau", "nvidiafb":
+		return "Discrete"
+	case "i915", "xe", "virtio_gpu", "vmwgfx", "simpledrm", "vboxvideo":
+		return "Integrated"
+	}
+	return ""
+}
+
+func (c graphicsCard) annotate(name string) string {
+	if name == "" {
+		return ""
+	}
+	if tag := c.tag(); tag != "" && !strings.Contains(name, "["+tag+"]") {
+		return name + " [" + tag + "]"
+	}
+	return name
+}
+
+func lspciGPUNames() map[string]string {
 	out, err := exec.Command("lspci").Output()
 	if err != nil {
 		return nil
 	}
+
+	names := make(map[string]string)
 	for _, line := range splitLines(string(out)) {
 		lower := strings.ToLower(line)
 		if !strings.Contains(lower, "vga compatible controller") &&
@@ -510,15 +656,143 @@ func gpus() []string {
 			!strings.Contains(lower, "display controller") {
 			continue
 		}
+		address := ""
+		if field, rest, ok := strings.Cut(strings.TrimSpace(line), " "); ok {
+			address = strings.TrimPrefix(field, "0000:")
+			line = rest
+		} else {
+			line = field
+		}
 		if i := strings.Index(line, ": "); i >= 0 {
 			line = line[i+2:]
 		}
 		line = revision.ReplaceAllString(line, "")
-		if line = strings.TrimSpace(line); line != "" {
-			result = append(result, line)
+		line = strings.TrimSpace(line)
+		line = strings.ReplaceAll(line, " Corporation", "")
+		line = strings.ReplaceAll(line, " Inc.", "")
+		line = strings.ReplaceAll(line, " [AMD/ATI]", "")
+		if line == "" {
+			continue
+		}
+		names[address] = line
+	}
+	return names
+}
+
+func boardModel() string {
+	return joinDMI(
+		cleanDMI(readFile("/sys/devices/virtual/dmi/id/board_vendor")),
+		cleanDMI(readFile("/sys/devices/virtual/dmi/id/board_name")),
+		cleanDMI(readFile("/sys/devices/virtual/dmi/id/board_version")),
+	)
+}
+
+func biosInfo() string {
+	version := cleanDMI(readFile("/sys/devices/virtual/dmi/id/bios_version"))
+	if version == "" {
+		return ""
+	}
+	if date := cleanDMI(readFile("/sys/devices/virtual/dmi/id/bios_date")); date != "" {
+		return version + " (" + date + ")"
+	}
+	return version
+}
+
+func processes() string {
+	entries, err := os.ReadDir("/proc")
+	if err != nil {
+		return ""
+	}
+	count := 0
+	for _, entry := range entries {
+		if _, err := strconv.Atoi(entry.Name()); err == nil {
+			count++
 		}
 	}
-	return result
+	if count == 0 {
+		return ""
+	}
+	return strconv.Itoa(count)
+}
+
+func loadAverage() string {
+	fields := strings.Fields(readFile("/proc/loadavg"))
+	if len(fields) < 3 {
+		return ""
+	}
+	return fmt.Sprintf("%s, %s, %s", fields[0], fields[1], fields[2])
+}
+
+func cpuTemp() string {
+	if celsius, ok := hwmonCPUTemp(); ok {
+		return fmt.Sprintf("%.1f °C", celsius)
+	}
+	if celsius, ok := thermalZoneTemp(); ok {
+		return fmt.Sprintf("%.1f °C", celsius)
+	}
+	return ""
+}
+
+func hwmonCPUTemp() (float64, bool) {
+	paths, _ := filepath.Glob("/sys/class/hwmon/hwmon*/temp*_input")
+	sort.Strings(paths)
+
+	best := 0.0
+	for _, path := range paths {
+		label := strings.ToLower(readFile(strings.TrimSuffix(path, "_input") + "_label"))
+		if label != "" && !strings.Contains(label, "cpu") && !strings.Contains(label, "package") &&
+			!strings.Contains(label, "tctl") && !strings.Contains(label, "tdie") && !strings.Contains(label, "core") {
+			continue
+		}
+		milli, err := strconv.ParseFloat(readFile(path), 64)
+		if err != nil || milli <= 0 {
+			continue
+		}
+		if celsius := milli / 1000; celsius > best && celsius < 150 {
+			best = celsius
+		}
+	}
+	return best, best > 0
+}
+
+func thermalZoneTemp() (float64, bool) {
+	paths, _ := filepath.Glob("/sys/class/thermal/thermal_zone*/temp")
+	sort.Strings(paths)
+
+	best := 0.0
+	for _, path := range paths {
+		kind := strings.ToLower(readFile(filepath.Join(filepath.Dir(path), "type")))
+		if kind != "" && !strings.Contains(kind, "cpu") && !strings.Contains(kind, "x86_pkg_temp") &&
+			!strings.Contains(kind, "soc") && !strings.Contains(kind, "core") {
+			continue
+		}
+		milli, err := strconv.ParseFloat(readFile(path), 64)
+		if err != nil || milli <= 0 {
+			continue
+		}
+		if celsius := milli / 1000; celsius > best && celsius < 150 {
+			best = celsius
+		}
+	}
+	return best, best > 0
+}
+
+func soundCard() string {
+	for _, line := range splitLines(readFile("/proc/asound/cards")) {
+		i := strings.Index(line, "]:")
+		if i < 0 {
+			continue
+		}
+		name := strings.TrimSpace(line[i+2:])
+		if name == "" {
+			continue
+		}
+		if _, driver, ok := strings.Cut(name, " - "); ok {
+			name = strings.TrimSpace(driver)
+		}
+		return name
+	}
+	return ""
 }
 
 func meminfo() map[string]uint64 {
@@ -648,15 +922,6 @@ func gtkSetting(key string) string {
 	gtkCache[key] = value
 	gtkMu.Unlock()
 	return value
-}
-
-func locale() string {
-	for _, key := range []string{"LC_ALL", "LC_CTYPE", "LANG"} {
-		if value := strings.TrimSpace(os.Getenv(key)); value != "" {
-			return value
-		}
-	}
-	return ""
 }
 
 func loggedInUsers() string {

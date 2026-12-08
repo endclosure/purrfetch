@@ -1,0 +1,107 @@
+.TH PURRFETCH 1 "December 2026" "purrfetch 1.8.0" "User Commands"
+.SH NAME
+purrfetch \- a fast system information tool
+.SH SYNOPSIS
+.B purrfetch
+[\fIOPTIONS\fR]
+.br
+.B purrfetch spin
+[\fIOPTIONS\fR]
+.SH DESCRIPTION
+.B purrfetch
+prints a distribution logo next to a summary of the machine: operating
+system, kernel, hardware, CPU, GPU, memory, disks, network and desktop
+details. It reads configuration in fastfetch's JSONC format and can import
+fastfetch and neofetch configs.
+.SH OPTIONS
+.TP
+.BR \-l ", " \-\-logo " " \fINAME\fR
+Logo to show: \fBauto\fP (the default), \fBcat\fP, \fBsmall\fP, \fBnone\fP,
+a bundled distribution name, an image file, or a path to your own ASCII art.
+.TP
+.BR \-s ", " \-\-structure " " \fILIST\fR
+Modules to show, in order, separated by \fB:\fP, \fB,\fP or spaces. Use
+\fBall\fP for everything, \fBmin\fP for the essentials, and prefix a name
+with \fB\-\fP to hide it, for example \fBall:\-gpu\fP.
+.TP
+.B \-\-config \fISPEC\fR
+Import a config: \fBfastfetch\fP, \fBneofetch\fP, or a path to a config file.
+The format is detected.
+.TP
+.B \-\-separator \fITEXT\fR
+Text between each key and value. The default is two spaces.
+.TP
+.B \-\-key\-color \fICOLOUR\fR
+Colour for the module keys: a name such as \fBcyan\fP, a \fBbright_\fP
+variant, \fB0\fP\-\fB255\fP, or \fB#rrggbb\fP.
+.TP
+.B \-\-logo\-width \fICOLUMNS\fR
+Width of image logos, in terminal columns. The default is 32.
+.TP
+.B \-\-palette
+Show the colour palette rows under the information. Use
+\fB\-\-palette=false\fP to hide them.
+.TP
+.B \-\-no\-color
+Print without ANSI colours. \fBNO_COLOR\fP in the environment does the same.
+.TP
+.B \-\-stdout
+Print the information without a logo.
+.TP
+.B \-\-json
+Print the gathered information as JSON.
+.TP
+.B \-\-list\-logos
+List the bundled logos and exit.
+.TP
+.B \-\-version
+Print the version and exit.
+.TP
+.B \-update
+Download the latest release from GitHub and replace the running binary.
+.TP
+.BR \-h ", " \-\-help
+Show the option list.
+.SH MODULES
+os, host, board, bios, kernel, uptime, processes, loadavg, packages, shell,
+resolution, de, wm, theme, icons, font, terminal, cpu, cputemp, gpu, sound,
+memory, swap, disk, localip, locale, battery, users.
+.PP
+Short aliases: \fBip\fP, \fBmem\fP, \fBram\fP, \fBdistro\fP, \fBmainboard\fP,
+\fBload\fP, \fBtemp\fP, \fBsensors\fP, \fBaudio\fP.
+.SH FILES
+.TP
+.I ~/.config/purrfetch/config.json
+Simple settings: \fBlogo\fP, \fBcolor\fP, \fBstructure\fP,
+\fBseparator\fP, \fBkeyColor\fP, \fBlogoWidth\fP and \fBpalette\fP.
+.TP
+.I ~/.config/purrfetch/config.jsonc
+A fastfetch-style config, loaded automatically and taking precedence over
+\fBconfig.json\fP.
+.TP
+.I %AppData%\\purrfetch\\config.json
+The same files on Windows.
+.SH ENVIRONMENT
+.TP
+.B NO_COLOR
+Disables colours when set to any value.
+.TP
+.B PURRFETCH_LOGO_PROTOCOL
+Forces an image protocol: \fBkitty\fP, \fBiterm\fP or \fBhalfblock\fP.
+.SH EXAMPLES
+.TP
+.B purrfetch
+Detected distribution logo and system information.
+.TP
+.B purrfetch \-l cat \-s min
+The cat with a short summary.
+.TP
+.B purrfetch \-\-config fastfetch
+Import an existing fastfetch configuration.
+.TP
+.B purrfetch spin \-l cat \-\-fps 30 \-\-time 5
+Spin the cat for five seconds.
+.SH SEE ALSO
+.BR purrfetch-spin (1),
+.BR fastfetch (1),
+.BR neofetch (1)
