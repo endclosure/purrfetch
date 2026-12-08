@@ -183,3 +183,22 @@ func TestStripJSONC(t *testing.T) {
 		t.Fatalf("still invalid JSON: %v (%s)", err, clean)
 	}
 }
+
+func TestKeyColorPrefix(t *testing.T) {
+	tests := map[string]string{
+		"blue":        "\x1b[34m",
+		"bright_red":  "\x1b[91m",
+		"light_green": "\x1b[92m",
+		"196":         "\x1b[38;5;196m",
+		"#00ff88":     "\x1b[38;2;0;255;136m",
+		"\x1b[31m":    "\x1b[31m",
+		"":            "",
+		"bogus":       "",
+		"300":         "",
+	}
+	for in, want := range tests {
+		if got := keyColorPrefix(in); got != want {
+			t.Errorf("keyColorPrefix(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

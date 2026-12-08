@@ -50,6 +50,53 @@ func paint(s string, c rgb, bold, useColor bool) string {
 	return sgrPrefix(c, bold) + s + "\x1b[0m"
 }
 
+var basicColorCodes = map[string]int{
+	"black": 0, "red": 1, "green": 2, "yellow": 3,
+	"blue": 4, "magenta": 5, "cyan": 6, "white": 7,
+}
+
+// keyColorPrefix turns a colour from a config into an SGR prefix. It
+// understands the 4-bit names fastfetch uses ("blue", "bright_red"),
+// 256-colour numbers, #rrggbb, and passes through raw escape sequences.
+// Unknown names return "" so the caller falls back to the default accent.
+func keyColorPrefix(name string) string {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return ""
+	}
+	if strings.IndexByte(name, 0x1b) >= 0 {
+		return name
+	}
+	if strings.HasPrefix(name, "#") && len(name) == 7 {
+		var r, g, b int
+		if _, err := fmt.Sscanf(name, "#%02x%02x%02x", &r, &g, &b); err == nil {
+			return fmt.Sprintf("\x1b[38;2;%d;%d;%dm", r, g, b)
+		}
+		return ""
+	}
+	if n, err := strconv.Atoi(name); err == nil && n >= 0 && n <= 255 {
+		return fmt.Sprintf("\x1b[38;5;%dm", n)
+	}
+
+	lower := strings.ToLower(name)
+	bright := false
+	for _, mod := range []string{"bright_", "light_"} {
+		if strings.HasPrefix(lower, mod) {
+			bright = true
+			lower = strings.TrimPrefix(lower, mod)
+			break
+		}
+	}
+	code, ok := basicColorCodes[lower]
+	if !ok {
+		return ""
+	}
+	if bright {
+		code += 60
+	}
+	return fmt.Sprintf("\x1b[%dm", 30+code)
+}
+
 func stripANSI(s string) string {
 	if strings.IndexByte(s, 0x1b) < 0 {
 		return s
@@ -186,11 +233,11 @@ func infoLines(in info, useColor bool, separator string, palette bool) []string 
 		if width > 0 {
 			key = padRight(key, width)
 		}
-		var painted string
-		if useColor && f.Color != "" {
-			painted = f.Color + key + "\x1b[0m"
-		} else {
-			painted = paint(key, accent, true, useColor)
+		painted := paint(key, accent, true, useColor)
+		if useColor {
+			if prefix := keyColorPrefix(f.Color); prefix != "" {
+				painted = prefix + key + "\x1b[0m"
+			}
 		}
 
 		value := f.Values[0]
