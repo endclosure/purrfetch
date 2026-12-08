@@ -60,34 +60,6 @@ func labelOr(label, def string) string {
 	return def
 }
 
-func expandFormat(format string, args []string, names map[string]string) string {
-	if format == "" {
-		return ""
-	}
-
-	var b strings.Builder
-	for i := 0; i < len(format); i++ {
-		if format[i] == '{' {
-			if end := strings.IndexByte(format[i:], '}'); end > 1 {
-				token := format[i+1 : i+end]
-				if n, err := strconv.Atoi(token); err == nil {
-					if n >= 1 && n <= len(args) {
-						b.WriteString(args[n-1])
-						i += end
-						continue
-					}
-				} else if value, ok := names[token]; ok {
-					b.WriteString(value)
-					i += end
-					continue
-				}
-			}
-		}
-		b.WriteByte(format[i])
-	}
-	return b.String()
-}
-
 func datetimeArgs(now time.Time) []string {
 	hour12 := now.Hour() % 12
 	if hour12 == 0 {
@@ -160,7 +132,15 @@ func mediaArgs() ([]string, bool) {
 		return nil, false
 	}
 
-	return []string{strings.TrimSpace(artist + " - " + title), title, artist, album}, true
+	return []string{strings.TrimSpace(artist + " - " + title), title, artist, album, mediaStatus()}, true
+}
+
+func mediaStatus() string {
+	out, err := exec.Command("playerctl", "status").Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
 }
 
 func loginManager() string {
@@ -245,10 +225,10 @@ func applyLayout(in *info, items []layoutItem) {
 					out = append(out, field{Raw: true, Values: []string{""}})
 				}
 			} else if item.Text != "" {
-				out = append(out, field{Raw: true, Values: []string{item.Text}})
+				out = append(out, field{Raw: true, Values: []string{expandFormat(item.Text, nil, nil, true)}})
 			}
 		case "custom":
-			out = append(out, field{Raw: true, Values: []string{item.Text}})
+			out = append(out, field{Raw: true, Values: []string{expandFormat(item.Text, nil, nil, true)}})
 		case "title":
 			text := renderTitleFormat(item.Text, *in)
 			if item.Label != "" {
@@ -288,7 +268,7 @@ func applyLayout(in *info, items []layoutItem) {
 				Args:   args,
 			}
 			if item.Format != "" {
-				f.Values = []string{expandFormat(item.Format, args, nil)}
+				f.Values = []string{expandFormat(item.Format, args, nil, false)}
 			} else {
 				f.Values = []string{now.Format("2006-01-02 15:04:05")}
 			}

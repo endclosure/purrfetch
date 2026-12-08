@@ -6,8 +6,6 @@ import (
 	"strings"
 )
 
-// logoPadding is the fastfetch "logo.padding" object, measured in character
-// cells around the art.
 type logoPadding struct {
 	Top    int `json:"top"`
 	Right  int `json:"right"`
@@ -15,10 +13,6 @@ type logoPadding struct {
 	Left   int `json:"left"`
 }
 
-// logoObject is the object form a config may use for its "logo" key, so a
-// fastfetch-style logo block works in purrfetch's own config too:
-//
-//	{"source": "art.txt", "color": {"1": "magenta"}, "padding": {"right": 2}}
 type logoObject struct {
 	Source  string            `json:"source"`
 	Type    string            `json:"type"`
@@ -35,8 +29,6 @@ func parseLogoObject(raw json.RawMessage) (logoObject, bool) {
 	return obj, true
 }
 
-// logoSource returns the logo name or art file the object asks for, with ~
-// paths expanded so one config works on Linux, macOS and Windows.
 func (o logoObject) logoSource() string {
 	source := strings.TrimSpace(o.Source)
 	switch {
@@ -50,8 +42,6 @@ func (o logoObject) logoSource() string {
 	return ""
 }
 
-// style keeps the colour map and padding, dropping nothing but the "$" some
-// configs put in front of the placeholder numbers.
 func (o logoObject) style() logoStyle {
 	style := logoStyle{Padding: o.Padding}
 	if len(o.Color) > 0 {
@@ -77,7 +67,6 @@ const (
 	maxLogoPadding = 80
 )
 
-// styleLogo applies a config's logo colours and padding to loaded art.
 func styleLogo(lines []string, style logoStyle, useColor bool) []string {
 	if len(style.Colors) > 0 {
 		lines = colorLogo(lines, style.Colors, useColor)
@@ -85,8 +74,6 @@ func styleLogo(lines []string, style logoStyle, useColor bool) []string {
 	return padLogo(lines, style.Padding)
 }
 
-// logoColorCode turns one entry of "logo.color" into an SGR prefix. "reset"
-// and "reset_" clear the colour, matching fastfetch's $9.
 func logoColorCode(name string) string {
 	switch strings.ToLower(strings.TrimSpace(name)) {
 	case "", "reset", "reset_", "default", "none":
@@ -95,9 +82,6 @@ func logoColorCode(name string) string {
 	return keyColorPrefix(name)
 }
 
-// colorLogo paints art with the colours a config maps. Art that uses
-// fastfetch's $1-$9 placeholders (the usual case) switches colour at each
-// placeholder; art without them gets one colour per line, line 1 using "1".
 func colorLogo(lines []string, colors map[string]string, useColor bool) []string {
 	placeholders := false
 	for _, line := range lines {
@@ -127,8 +111,6 @@ func colorLogo(lines []string, colors map[string]string, useColor bool) []string
 	return out
 }
 
-// expandLogoPlaceholders replaces $1-$9 with the matching config colour and
-// drops the placeholders entirely when colour is off.
 func expandLogoPlaceholders(line string, colors map[string]string, useColor bool) string {
 	if strings.IndexByte(line, '$') < 0 {
 		return line
@@ -166,8 +148,6 @@ func expandLogoPlaceholders(line string, colors map[string]string, useColor bool
 	return b.String()
 }
 
-// padLogo adds the blank space a config asks for around the art. Blank lines
-// stay blank instead of turning into runs of spaces.
 func padLogo(lines []string, padding logoPadding) []string {
 	p := padding.clamped()
 	if p == (logoPadding{}) {

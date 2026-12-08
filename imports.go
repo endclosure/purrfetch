@@ -372,8 +372,6 @@ func fastfetchLogo(raw json.RawMessage) (string, bool) {
 	return "", false
 }
 
-// fastfetchLogoStyle keeps "logo.color" and "logo.padding" for the imported
-// layout, so a fastfetch config's custom art looks the same here.
 func fastfetchLogoStyle(raw json.RawMessage) logoStyle {
 	obj, ok := parseLogoObject(raw)
 	if !ok {
@@ -454,13 +452,13 @@ func renderTitleFormat(format string, in info) string {
 	if format == "" {
 		return in.Title
 	}
-	return strings.NewReplacer(
-		"{user-name}", in.User,
-		"{username}", in.User,
-		"{user}", in.User,
-		"{host-name}", in.Host,
-		"{host}", in.Host,
-	).Replace(format)
+	return expandFormat(format, nil, map[string]string{
+		"user-name": in.User,
+		"username":  in.User,
+		"user":      in.User,
+		"host-name": in.Host,
+		"host":      in.Host,
+	}, true)
 }
 
 func applyLabels(fields []field, labels, colors map[string]string) []field {

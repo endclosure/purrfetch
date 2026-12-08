@@ -156,8 +156,6 @@ func imageCell(top, bottom pixel, useColor bool) string {
 	return "\x1b[0m "
 }
 
-// fgCell and bgCell build truecolor escapes without fmt: image logos emit one
-// per cell, which is thousands of calls for a single picture.
 func fgCell(p pixel) string {
 	return "\x1b[38;2;" + strconv.Itoa(int(p.r)) + ";" + strconv.Itoa(int(p.g)) + ";" + strconv.Itoa(int(p.b)) + "m"
 }

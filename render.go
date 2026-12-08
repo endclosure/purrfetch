@@ -20,8 +20,6 @@ var (
 	ansiRE     = regexp.MustCompile("\x1b\\[[0-9;]*[A-Za-z]")
 )
 
-// sgrPrefix builds the opening escape sequence for a truecolor cell. It uses
-// strconv instead of fmt because it runs once per rendered line.
 func sgrPrefix(c rgb, bold bool) string {
 	var b strings.Builder
 	b.Grow(20)
@@ -55,10 +53,6 @@ var basicColorCodes = map[string]int{
 	"blue": 4, "magenta": 5, "cyan": 6, "white": 7,
 }
 
-// keyColorPrefix turns a colour from a config into an SGR prefix. It
-// understands the 4-bit names fastfetch uses ("blue", "bright_red"),
-// 256-colour numbers, #rrggbb, and passes through raw escape sequences.
-// Unknown names return "" so the caller falls back to the default accent.
 func keyColorPrefix(name string) string {
 	name = strings.TrimSpace(name)
 	if name == "" {
@@ -242,7 +236,7 @@ func infoLines(in info, useColor bool, separator string, palette bool) []string 
 
 		value := f.Values[0]
 		if f.Format != "" {
-			value = expandFormat(f.Format, f.Args, f.Names)
+			value = expandFormat(f.Format, f.Args, f.Names, useColor)
 		}
 		lines = append(lines, painted+separator+value)
 		for _, extra := range f.Values[1:] {

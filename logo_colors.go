@@ -2,10 +2,6 @@ package main
 
 import "strings"
 
-// distroColors holds the brand colors of each bundled OS logo, top to bottom.
-// A single color is painted flat; several colors blend vertically into a
-// gradient. Logos without an entry (cat, small, custom art) keep the default
-// orange-to-pink gradient.
 var distroColors = map[string][]rgb{
 	"almalinux":   {{14, 74, 117}, {35, 165, 160}},
 	"alpine":      {{13, 89, 127}, {42, 127, 168}},
@@ -38,8 +34,6 @@ var distroColors = map[string][]rgb{
 	"zorin":       {{20, 164, 232}, {12, 193, 224}},
 }
 
-// logoColors resolves a logo name the same way loadLogo does (aliases, auto
-// detection) and returns its brand colors, or nil when it has none.
 func logoColors(name string) []rgb {
 	key := strings.ToLower(strings.TrimSpace(name))
 	if key == "" || key == "auto" {
@@ -50,8 +44,6 @@ func logoColors(name string) []rgb {
 	return distroColors[key]
 }
 
-// logoColorAt blends a logo's colors for a line at vertical position t (0 at
-// the top, 1 at the bottom). No colors fall back to the default gradient.
 func logoColorAt(colors []rgb, t float64) rgb {
 	switch len(colors) {
 	case 0:
