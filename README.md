@@ -282,7 +282,7 @@ EOF
 
 | Key | Type | Meaning |
 | --- | --- | --- |
-| `logo` | string | `"auto"`, `"cat"`, `"small"`, `"none"`, a bundled distro name, or a path to your own ASCII art file |
+| `logo` | string or object | `"auto"`, `"cat"`, `"small"`, `"none"`, a bundled distro name, or a path to your own ASCII art file. The object form `{"source": ..., "color": {...}, "padding": {...}}` colours and pads that art |
 | `color` | bool | `false` is the same as `--no-color` |
 | `structure` | string | modules and their order, same syntax as `--structure` |
 
@@ -307,6 +307,34 @@ Custom art and a short layout:
   "structure": "os:host:kernel:cpu:gpu:memory:disk"
 }
 ```
+
+Custom art with its own colours and a gap before the information (the
+fastfetch object form, which also works in a `config.jsonc`):
+
+```json
+{
+  "logo": {
+    "source": "C:/Users/you/AppData/Roaming/purrfetch/art.txt",
+    "color": {
+      "1": "magenta",
+      "2": "blue",
+      "3": "cyan",
+      "9": "reset_"
+    },
+    "padding": {
+      "right": 2
+    }
+  }
+}
+```
+
+`color` maps the `$1` … `$9` placeholders fastfetch uses in logo art to
+colours (names, `bright_` variants, `0`–`255`, or `#rrggbb`); `"9"` (or
+`"reset"`) clears the colour. Art without placeholders gets one colour per
+line instead: line 1 uses `"1"`, line 2 `"2"`, and so on, and lines with no
+entry keep the default gradient. `padding` accepts `top`, `right`, `bottom`
+and `left` in character cells. Both keys are honoured when a fastfetch config
+is imported too.
 
 ## Importing fastfetch and neofetch configs
 
@@ -342,8 +370,8 @@ with named placeholders such as `{user-name}` in `title` and `{result}` in
 `command`. Unresolved placeholders are left as-is. Options honoured include
 `hostname`, `showIpv4`, `paddingLeft` and `symbol`.
 
-Still ignored: logo padding, colours defined inside values, and module options
-not listed above. When a fastfetch layout is imported, the built-in
+Still ignored: colours defined inside values, logo types other than
+auto/small/none/file, and module options not listed above. When a fastfetch layout is imported, the built-in
 colour-palette row is omitted so the layout stays intact.
 
 ## Logos
@@ -364,7 +392,10 @@ brand colour for marks such as Arch (blue) and Debian (red), and a vertical
 blend for two-colour ones such as Ubuntu (orange to aubergine). The cat, the
 small cat and custom art keep purrfetch's orange-to-pink gradient.
 
-Any other distribution simply gets the cat; `-l <file>` uses your own art.
+Any other distribution simply gets the cat; `-l <file>` uses your own art. In
+a config, `"logo": {"source": "art.txt", "color": {"1": "magenta"},
+"padding": {"right": 2}}` colours and pads that art (see
+[Configuration](#configuration)).
 
 Image files also work as logos. In kitty and ghostty the original image is
 sent through the kitty graphics protocol, so it appears at full resolution

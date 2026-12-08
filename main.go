@@ -8,13 +8,14 @@ import (
 	"strings"
 )
 
-const version = "1.7.1"
+const version = "1.7.2"
 
 type config struct {
 	logo         string
 	structure    string
 	importConfig string
 	logoWidth    int
+	logoStyle    logoStyle
 	noColor      bool
 	stdout       bool
 	asJSON       bool
@@ -61,6 +62,10 @@ func main() {
 	}
 	if imported.Structure != "" && !explicit["structure"] && !explicit["s"] {
 		cfg.structure = imported.Structure
+	}
+	cfg.logoStyle = defaults.LogoStyle
+	if !imported.LogoStyle.empty() {
+		cfg.logoStyle = imported.LogoStyle
 	}
 
 	if _, ok := os.LookupEnv("NO_COLOR"); ok {
@@ -115,6 +120,7 @@ func main() {
 	if err != nil {
 		fatal(err)
 	}
+	logo = styleLogo(logo, cfg.logoStyle, !cfg.noColor)
 	render(in, logo, logoColors(cfg.logo), !cfg.noColor, separator, palette)
 }
 
@@ -184,7 +190,8 @@ Modules for --structure:
 Config:
   ~/.config/purrfetch/config.json (Linux, macOS) or
   %%AppData%%\purrfetch\config.json (Windows) may set "logo", "color"
-  and "structure".
+  and "structure". "logo" is a name or art file, or an object such as
+  {"source": "art.txt", "color": {"1": "magenta"}, "padding": {"right": 2}}.
 
 Examples:
   purrfetch                      detected distro logo + your system info
