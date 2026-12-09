@@ -127,7 +127,7 @@ A native Windows build is also published. The setup program installs the
 command for your user, so `purrfetch` works in Command Prompt and PowerShell
 without administrator rights:
 
-1. Download `purrfetch-1.9.1-windows-amd64-setup.exe` (or `-arm64`) from
+1. Download `purrfetch-1.9.2-windows-amd64-setup.exe` (or `-arm64`) from
    Releases and run it.
 2. It copies `purrfetch.exe` to `%LOCALAPPDATA%\Programs\purrfetch`, adds that
    folder to your user `PATH`, registers purrfetch in Settings > Apps, and
@@ -139,7 +139,7 @@ purrfetch
 ```
 
 Terminal windows that were already open keep the old `PATH`; open a new one.
-For unattended setup use `purrfetch-1.9.1-windows-amd64-setup.exe /S`, and
+For unattended setup use `purrfetch-1.9.2-windows-amd64-setup.exe /S`, and
 remove purrfetch from Settings > Apps (or run `uninstall.exe` in the install
 folder). The binaries are not code-signed, so SmartScreen may ask you to
 confirm the download.
@@ -284,11 +284,14 @@ of seconds to play; `0` keeps the colour wave or a GIF looping until Ctrl+C.
 Each animation ends on the normal static fetch.
 
 Text logos, bundled distro art and custom ASCII art animate together with the
-information. With an image or GIF logo the picture is never touched: it keeps
-its full quality (an inline image in kitty/iTerm2, half-block art elsewhere)
-and `decode` or `typewriter` animate the information beside it. `colorwave`
-and the `gif` animation are logo effects, so they are skipped for image logos
-rather than degrading the picture. Animations need a terminal: piped or redirected output prints the
+information. An image logo is never redrawn at a lower quality: `decode` and
+`typewriter` animate the information beside it.
+
+The `gif` animation plays the GIF itself in the logo slot. In kitty and ghostty
+it is sent through the graphics protocol as a real animated image at full
+resolution, and purrfetch returns immediately, so the GIF keeps moving while
+you keep typing. Other terminals get half-block frames. `colorwave` is a
+text-logo effect and is skipped for image logos. Animations need a terminal: piped or redirected output prints the
 plain fetch, and `Ctrl+C` restores the cursor. `--no-color` disables the colour
 wave; a GIF still plays as a monochrome brightness ramp.
 
