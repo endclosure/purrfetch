@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-const version = "1.8.1"
+const version = "1.9.0"
 
 type config struct {
 	logo          string
@@ -155,8 +155,17 @@ func main() {
 
 	if imageLogo && isTerminal(os.Stdout) {
 		if playAnimation {
-			if rows, err := runAnimation(animation, in, nil, nil, useColor, separator, palette, cfg.logoWidth); err == nil {
-				clearRenderedBlock(rows)
+			art, err := loadLogo(cfg.logo, cfg.logoWidth, useColor)
+			if err == nil {
+				rows, animErr := runAnimation(animation, in, art, logoColors(cfg.logo), useColor, separator, palette, cfg.logoWidth)
+				if animErr == nil {
+					if imageProtocolFor() == protocolHalfblock {
+						return
+					}
+					clearRenderedBlock(rows)
+				} else {
+					fmt.Fprintf(os.Stderr, "purrfetch: %v\n", animErr)
+				}
 			} else {
 				fmt.Fprintf(os.Stderr, "purrfetch: %v\n", err)
 			}
