@@ -38,6 +38,14 @@ variant, \fB0\fP\-\fB255\fP, or \fB#rrggbb\fP.
 .B \-\-logo\-width \fICOLUMNS\fR
 Width of image logos, in terminal columns. The default is 32.
 .TP
+.B \-\-animation \fINAME\fR
+Intro animation: \fBcolorwave\fP, \fBgif\fP, \fBdecode\fP or
+\fBtypewriter\fP. It plays once, then the normal fetch stays on screen.
+Animations are skipped when the output is not a terminal.
+.TP
+.B \-\-animation\-file \fIPATH\fR
+Animated GIF to play with \fB\-\-animation gif\fP.
+.TP
 .B \-\-palette
 Show the colour palette rows under the information. Use
 \fB\-\-palette=false\fP to hide them.
@@ -73,7 +81,8 @@ Short aliases: \fBip\fP, \fBmem\fP, \fBram\fP, \fBdistro\fP, \fBmainboard\fP,
 .TP
 .I ~/.config/purrfetch/config.json
 Simple settings: \fBlogo\fP, \fBcolor\fP, \fBstructure\fP,
-\fBseparator\fP, \fBkeyColor\fP, \fBlogoWidth\fP and \fBpalette\fP.
+\fBseparator\fP, \fBkeyColor\fP, \fBlogoWidth\fP, \fBpalette\fP and
+\fBanimation\fP.
 .TP
 .I ~/.config/purrfetch/config.jsonc
 A fastfetch-style config, loaded automatically and taking precedence over

@@ -1,8 +1,9 @@
 #compdef purrfetch
 
 _purrfetch() {
-	local -a logos modules subcommands
+	local -a logos modules animations subcommands
 	logos=(auto cat small none almalinux alpine amazon arch artix bedrock cachyos centos debian deepin elementary endeavouros fedora gentoo kali linuxmint macos manjaro mx nixos opensuse pop raspbian rocky slackware ubuntu void windows zorin)
+	animations=(colorwave gif decode typewriter)
 	modules=(os host board bios kernel uptime processes loadavg packages shell resolution de wm theme icons font terminal cpu cputemp gpu sound memory swap disk localip locale battery users all min)
 	subcommands=(spin)
 
@@ -33,6 +34,8 @@ _purrfetch() {
 			'--separator[text between keys and values]:separator:' \
 			'--key-color[colour for keys]:colour:' \
 			'--logo-width[image logo width in columns]:columns:' \
+			'--animation[intro animation]:animation:(${animations[@]})' \
+			'--animation-file[gif for the gif animation]:file:_files' \
 			'--palette[show the colour palette rows]' \
 			'--no-color[disable colors]' \
 			'--stdout[print information without a logo]' \
