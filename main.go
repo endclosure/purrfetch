@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-const version = "1.9.0"
+const version = "1.9.1"
 
 type config struct {
 	logo          string
@@ -154,23 +154,11 @@ func main() {
 	imageLogo := cfg.logo != "" && isImagePath(cfg.logo) && supportedImage(cfg.logo)
 
 	if imageLogo && isTerminal(os.Stdout) {
-		if playAnimation {
-			art, err := loadLogo(cfg.logo, cfg.logoWidth, useColor)
-			if err == nil {
-				rows, animErr := runAnimation(animation, in, art, logoColors(cfg.logo), useColor, separator, palette, cfg.logoWidth)
-				if animErr == nil {
-					if imageProtocolFor() == protocolHalfblock {
-						return
-					}
-					clearRenderedBlock(rows)
-				} else {
-					fmt.Fprintf(os.Stderr, "purrfetch: %v\n", animErr)
-				}
-			} else {
-				fmt.Fprintf(os.Stderr, "purrfetch: %v\n", err)
-			}
-			playAnimation = false
+		if playAnimation && (animation.kind == animationDecode || animation.kind == animationTypewriter) {
+			animateImageLogo(animation, in, cfg, useColor, separator, palette)
+			return
 		}
+		playAnimation = false
 		if protocol := imageProtocolFor(); protocol != protocolHalfblock {
 			if err := renderImage(in, cfg.logo, cfg.logoWidth, useColor, separator, palette, protocol); err != nil {
 				fatal(err)
@@ -194,6 +182,37 @@ func main() {
 	}
 
 	render(in, logo, logoColors(cfg.logo), useColor, separator, palette)
+}
+
+func animateImageLogo(animation animationSpec, in info, cfg config, useColor bool, separator string, palette bool) {
+	protocol := imageProtocolFor()
+	if protocol == protocolHalfblock {
+		art, err := loadLogo(cfg.logo, cfg.logoWidth, useColor)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "purrfetch: %v\n", err)
+			return
+		}
+
+		width := 0
+		for _, line := range art {
+			if n := visibleWidth(line); n > width {
+				width = n
+			}
+		}
+		animateInfo(animation, in, useColor, separator, palette, &logoFrameWriter{logo: art, width: width})
+		return
+	}
+
+	if err := renderImage(in, cfg.logo, cfg.logoWidth, useColor, separator, palette, protocol); err != nil {
+		fatal(err)
+	}
+
+	width := cfg.logoWidth
+	if width <= 0 {
+		width = 32
+	}
+	rows := len(infoLines(in, useColor, separator, palette))
+	animateInfo(animation, in, useColor, separator, palette, &textFrameWriter{col: width + 3, drawn: rows})
 }
 
 func loadImport(spec string) (importedConfig, bool) {

@@ -167,6 +167,150 @@ func runAnimation(spec animationSpec, in info, logo []string, colors []rgb, useC
 	return 0, nil
 }
 
+type frameSink interface {
+	draw([]string)
+}
+
+type textFrameWriter struct {
+	col   int
+	drawn int
+}
+
+func (w *textFrameWriter) draw(lines []string) {
+	if w.drawn > 0 {
+		fmt.Printf("\x1b[%dA", w.drawn)
+	}
+	for _, line := range lines {
+		fmt.Printf("\x1b[%dG\x1b[K%s\x1b[0m\r\n", w.col, line)
+	}
+	w.drawn = len(lines)
+}
+
+type logoFrameWriter struct {
+	logo   []string
+	width  int
+	writer frameWriter
+}
+
+func (w *logoFrameWriter) draw(right []string) {
+	w.writer.draw(joinLogoRows(w.logo, w.width, right))
+}
+
+func joinLogoRows(logo []string, width int, right []string) []string {
+	rows := len(logo)
+	if len(right) > rows {
+		rows = len(right)
+	}
+
+	blank := strings.Repeat(" ", width)
+	out := make([]string, rows)
+	for i := 0; i < rows; i++ {
+		left := blank
+		if i < len(logo) {
+			left = padRight(logo[i], width)
+		}
+		if i < len(right) && right[i] != "" {
+			out[i] = strings.TrimRight(left+"   "+right[i], " ")
+			continue
+		}
+		out[i] = strings.TrimRight(left, " ")
+	}
+	return out
+}
+
+func animateInfo(spec animationSpec, in info, useColor bool, separator string, palette bool, sink frameSink) {
+	lines := infoLines(in, useColor, separator, palette)
+
+	fps := spec.fps
+	if fps <= 0 {
+		fps = 30
+	}
+	if fps > 120 {
+		fps = 120
+	}
+
+	duration, forever := spec.duration(1.4)
+	if duration < 300*time.Millisecond {
+		duration = 300 * time.Millisecond
+	}
+	if forever {
+		duration = 1400 * time.Millisecond
+	}
+	frames := int(duration.Seconds() * float64(fps))
+	if frames < 8 {
+		frames = 8
+	}
+
+	end := beginAnimation()
+	defer end()
+
+	for frame := 0; forever || frame < frames; frame++ {
+		step := frame % frames
+		progress := float64(step+1) / float64(frames)
+
+		var shown []string
+		switch spec.kind {
+		case animationDecode:
+			shown = scrambleLines(lines, progress, frame)
+		default:
+			shown = revealLines(lines, progress)
+		}
+
+		sink.draw(shown)
+		time.Sleep(time.Second / time.Duration(fps))
+	}
+	sink.draw(lines)
+}
+
+func revealLines(lines []string, progress float64) []string {
+	total := 0
+	for _, line := range lines {
+		total += visibleWidth(line)
+	}
+
+	revealed := int(progress * float64(total))
+	out := make([]string, len(lines))
+	for i, line := range lines {
+		out[i] = revealLine(line, &revealed)
+	}
+	return out
+}
+
+func revealLine(line string, revealed *int) string {
+	var b strings.Builder
+	b.Grow(len(line))
+	truncated := false
+
+	for i := 0; i < len(line); {
+		if line[i] == 0x1b && i+1 < len(line) && line[i+1] == '[' {
+			j := i + 2
+			for j < len(line) && !(line[j] >= '@' && line[j] <= '~') {
+				j++
+			}
+			if j < len(line) {
+				j++
+			}
+			b.WriteString(line[i:j])
+			i = j
+			continue
+		}
+
+		r, size := utf8.DecodeRuneInString(line[i:])
+		i += size
+		if *revealed > 0 {
+			b.WriteRune(r)
+			*revealed--
+			continue
+		}
+		truncated = true
+	}
+
+	if truncated {
+		b.WriteString("\x1b[0m")
+	}
+	return b.String()
+}
+
 func clearRenderedBlock(rows int) {
 	if rows <= 0 {
 		return
