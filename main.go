@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-const version = "1.9.1"
+const version = "1.9.2"
 
 type config struct {
 	logo          string
@@ -153,10 +153,25 @@ func main() {
 	playAnimation := animation.kind != "" && !cfg.stdout && isTerminal(os.Stdout) && (animation.kind != animationColorWave || useColor)
 	imageLogo := cfg.logo != "" && isImagePath(cfg.logo) && supportedImage(cfg.logo)
 
+	if animation.kind == animationGIF && playAnimation && imageProtocolFor() == protocolKitty {
+		if err := renderKittyAnimated(in, animation.path, cfg.logoWidth, useColor, separator, palette, animation); err == nil {
+			return
+		} else {
+			fmt.Fprintf(os.Stderr, "purrfetch: %v\n", err)
+		}
+	}
+
 	if imageLogo && isTerminal(os.Stdout) {
 		if playAnimation && (animation.kind == animationDecode || animation.kind == animationTypewriter) {
 			animateImageLogo(animation, in, cfg, useColor, separator, palette)
 			return
+		}
+		if playAnimation && animation.kind == animationGIF {
+			if _, err := runAnimation(animation, in, nil, nil, useColor, separator, palette, cfg.logoWidth); err == nil {
+				return
+			} else {
+				fmt.Fprintf(os.Stderr, "purrfetch: %v\n", err)
+			}
 		}
 		playAnimation = false
 		if protocol := imageProtocolFor(); protocol != protocolHalfblock {
