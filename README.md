@@ -276,8 +276,8 @@ The short form is a string; the object form adds settings:
 ```
 
 `path` is required for `gif`, `fps` is capped at 120, and `time` is the number
-of seconds to play (`0` loops until Ctrl+C). Each animation ends on the normal
-static fetch. Animations need a terminal: piped or redirected output prints the
+of seconds to play; `0` keeps the colour wave or a GIF looping until Ctrl+C.
+Each animation ends on the normal static fetch. Animations need a terminal: piped or redirected output prints the
 plain fetch, and `Ctrl+C` restores the cursor. `--no-color` disables the colour
 wave; a GIF still plays as a monochrome brightness ramp.
 
