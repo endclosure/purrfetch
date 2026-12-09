@@ -10,6 +10,7 @@ import (
 	"math"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -53,43 +54,74 @@ func parseAnimationSetting(raw json.RawMessage) (animationSpec, error) {
 		return animationSpec{kind: kind}, nil
 	}
 
-	var obj struct {
-		Type string   `json:"type"`
-		Path string   `json:"path"`
-		File string   `json:"file"`
-		FPS  int      `json:"fps"`
-		Time *float64 `json:"time"`
-	}
+	var obj map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &obj); err != nil {
 		return animationSpec{}, errors.New(`"animation" must be a name or an object with "type"`)
 	}
 
-	path := strings.TrimSpace(obj.Path)
+	kindName := rawString(obj["type"])
+	path := strings.TrimSpace(rawString(obj["path"]))
 	if path == "" {
-		path = strings.TrimSpace(obj.File)
+		path = strings.TrimSpace(rawString(obj["file"]))
 	}
-	kindName := obj.Type
 	if kindName == "" && path != "" {
 		kindName = animationGIF
 	}
 
 	kind, ok := parseAnimationKind(kindName)
 	if !ok {
-		return animationSpec{}, fmt.Errorf("unknown animation %q (use colorwave, gif, decode or typewriter)", obj.Type)
+		return animationSpec{}, fmt.Errorf("unknown animation %q (use colorwave, gif, decode or typewriter)", kindName)
 	}
 
-	spec := animationSpec{kind: kind, path: expandHome(path), fps: obj.FPS}
-	if obj.Time != nil {
-		if *obj.Time < 0 {
+	spec := animationSpec{kind: kind, path: expandHome(path)}
+	if fps, ok := looseInt(obj["fps"]); ok {
+		spec.fps = fps
+	}
+	if seconds, ok := looseFloat(obj["time"]); ok {
+		if seconds < 0 {
 			return animationSpec{}, errors.New(`"time" must be zero or more seconds`)
 		}
-		spec.seconds = *obj.Time
+		spec.seconds = seconds
 		spec.hasTime = true
 	}
 	if spec.kind == animationGIF && spec.path == "" {
 		return animationSpec{}, errors.New(`animation "gif" needs a "path" to a .gif file`)
 	}
 	return spec, nil
+}
+
+func rawString(raw json.RawMessage) string {
+	var s string
+	if len(raw) == 0 || json.Unmarshal(raw, &s) != nil {
+		return ""
+	}
+	return s
+}
+
+func looseInt(raw json.RawMessage) (int, bool) {
+	value, ok := looseFloat(raw)
+	if !ok {
+		return 0, false
+	}
+	return int(value), true
+}
+
+func looseFloat(raw json.RawMessage) (float64, bool) {
+	if len(raw) == 0 {
+		return 0, false
+	}
+	var n float64
+	if json.Unmarshal(raw, &n) == nil {
+		return n, true
+	}
+	text := strings.TrimSpace(rawString(raw))
+	if text == "" {
+		return 0, false
+	}
+	if n, err := strconv.ParseFloat(text, 64); err == nil {
+		return n, true
+	}
+	return 0, false
 }
 
 func parseAnimationKind(name string) (string, bool) {
@@ -121,18 +153,34 @@ func (a animationSpec) duration(defaultSeconds float64) (time.Duration, bool) {
 	return time.Duration(defaultSeconds * float64(time.Second)), false
 }
 
-func runAnimation(spec animationSpec, in info, logo []string, colors []rgb, useColor bool, separator string, palette bool, logoWidth int) error {
+func runAnimation(spec animationSpec, in info, logo []string, colors []rgb, useColor bool, separator string, palette bool, logoWidth int) (int, error) {
 	switch spec.kind {
 	case animationGIF:
 		return playGIF(spec, in, logo, colors, useColor, separator, palette, logoWidth)
 	case animationColorWave:
-		playColorWave(spec, in, logo, colors, useColor, separator, palette)
+		return playColorWave(spec, in, logo, colors, useColor, separator, palette), nil
 	case animationDecode:
-		playDecode(spec, in, logo, colors, useColor, separator, palette)
+		return playDecode(spec, in, logo, colors, useColor, separator, palette), nil
 	case animationTypewriter:
-		playTypewriter(spec, in, logo, colors, useColor, separator, palette)
+		return playTypewriter(spec, in, logo, colors, useColor, separator, palette), nil
 	}
-	return nil
+	return 0, nil
+}
+
+func clearRenderedBlock(rows int) {
+	if rows <= 0 {
+		return
+	}
+	fmt.Printf("\x1b[%dA", rows)
+	for i := 0; i < rows; i++ {
+		fmt.Print("\r\x1b[2K")
+		if i < rows-1 {
+			fmt.Print("\n")
+		}
+	}
+	if rows > 1 {
+		fmt.Printf("\x1b[%dA", rows-1)
+	}
 }
 
 type frameWriter struct {
@@ -184,7 +232,7 @@ func beginAnimation() func() {
 	}
 }
 
-func playColorWave(spec animationSpec, in info, logo []string, colors []rgb, useColor bool, separator string, palette bool) {
+func playColorWave(spec animationSpec, in info, logo []string, colors []rgb, useColor bool, separator string, palette bool) int {
 	fps := spec.fps
 	if fps <= 0 {
 		fps = defaultAnimationFPS
@@ -208,9 +256,10 @@ func playColorWave(spec animationSpec, in info, logo []string, colors []rgb, use
 		time.Sleep(time.Second / time.Duration(fps))
 	}
 	writer.draw(fetchLines(in, logo, colors, useColor, separator, palette))
+	return writer.drawn
 }
 
-func playDecode(spec animationSpec, in info, logo []string, colors []rgb, useColor bool, separator string, palette bool) {
+func playDecode(spec animationSpec, in info, logo []string, colors []rgb, useColor bool, separator string, palette bool) int {
 	fps := spec.fps
 	if fps <= 0 {
 		fps = 30
@@ -243,9 +292,10 @@ func playDecode(spec animationSpec, in info, logo []string, colors []rgb, useCol
 		time.Sleep(time.Second / time.Duration(fps))
 	}
 	writer.draw(lines)
+	return writer.drawn
 }
 
-func playTypewriter(spec animationSpec, in info, logo []string, colors []rgb, useColor bool, separator string, palette bool) {
+func playTypewriter(spec animationSpec, in info, logo []string, colors []rgb, useColor bool, separator string, palette bool) int {
 	lines := fetchLines(in, logo, colors, useColor, separator, palette)
 
 	total := 0
@@ -253,7 +303,7 @@ func playTypewriter(spec animationSpec, in info, logo []string, colors []rgb, us
 		total += utf8.RuneCountInString(line) + 1
 	}
 	if total == 0 {
-		return
+		return 0
 	}
 
 	duration := 1200 * time.Millisecond
@@ -278,9 +328,10 @@ func playTypewriter(spec animationSpec, in info, logo []string, colors []rgb, us
 		}
 		fmt.Print("\n")
 	}
+	return len(lines)
 }
 
-func playGIF(spec animationSpec, in info, logo []string, colors []rgb, useColor bool, separator string, palette bool, logoWidth int) error {
+func playGIF(spec animationSpec, in info, logo []string, colors []rgb, useColor bool, separator string, palette bool, logoWidth int) (int, error) {
 	width := logoWidth
 	if width <= 0 {
 		width = defaultGIFWidth
@@ -288,10 +339,10 @@ func playGIF(spec animationSpec, in info, logo []string, colors []rgb, useColor 
 
 	frames, delays, err := gifFrames(spec.path, width, useColor)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	if len(frames) == 0 {
-		return fmt.Errorf("gif %s has no frames", spec.path)
+		return 0, fmt.Errorf("gif %s has no frames", spec.path)
 	}
 
 	right := infoLines(in, useColor, separator, palette)
@@ -351,7 +402,7 @@ func playGIF(spec animationSpec, in info, logo []string, colors []rgb, useColor 
 	}
 
 	writer.draw(fetchLines(in, logo, colors, useColor, separator, palette))
-	return nil
+	return writer.drawn, nil
 }
 
 func scrambleLines(lines []string, progress float64, frame int) []string {
