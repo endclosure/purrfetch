@@ -243,6 +243,44 @@ animation needs a real terminal; when output is piped it prints one static
 frame instead. The cursor is restored on exit, including
 Ctrl+C.
 
+## Animations
+
+A short intro animation can play before the finished fetch settles on screen.
+Set `animation` in `config.json`, or pass `--animation`:
+
+```sh
+purrfetch --animation colorwave     # hue-cycle the logo gradient
+purrfetch --animation decode        # scramble the fetch into place
+purrfetch --animation typewriter    # type the fetch out
+purrfetch --animation gif --animation-file ~/Pictures/cat.gif
+```
+
+| Value | What it does |
+| --- | --- |
+| `colorwave` | The logo's colour gradient cycles through the spectrum |
+| `gif` | Plays an animated GIF as half-block terminal art beside the information |
+| `decode` | Random glyphs resolve into the real text, top to bottom |
+| `typewriter` | Prints the fetch one character at a time |
+
+The short form is a string; the object form adds settings:
+
+```json
+{
+  "animation": {
+    "type": "gif",
+    "path": "~/Pictures/cat.gif",
+    "fps": 12,
+    "time": 4
+  }
+}
+```
+
+`path` is required for `gif`, `fps` is capped at 120, and `time` is the number
+of seconds to play (`0` loops until Ctrl+C). Each animation ends on the normal
+static fetch. Animations need a terminal: piped or redirected output prints the
+plain fetch, and `Ctrl+C` restores the cursor. `--no-color` disables the colour
+wave; a GIF still plays as a monochrome brightness ramp.
+
 ## Modules
 
 `--structure` (or `-s`) takes a `:`-separated list of module names. The order
@@ -276,8 +314,8 @@ it, and command-line flags win over both.
 
 The simpler `~/.config/purrfetch/config.json` (or
 `$XDG_CONFIG_HOME/purrfetch/config.json`) is still supported for setting
-`logo`, `color`, `structure`, `separator`, `keyColor`, `logoWidth` and
-`palette`; a `config.jsonc` layout takes precedence over it.
+`logo`, `color`, `structure`, `separator`, `keyColor`, `logoWidth`, `palette`
+and `animation`; a `config.jsonc` layout takes precedence over it.
  Create it with:
 
 ```sh
@@ -300,6 +338,7 @@ EOF
 | `keyColor` | string | colour for the keys: a name, `0`–`255`, or `#rrggbb` |
 | `logoWidth` | number | image logo width in columns, 32 by default |
 | `palette` | bool | `false` hides the colour palette rows |
+| `animation` | string or object | `"colorwave"`, `"decode"`, `"typewriter"`, or a `gif` object with `path`, `fps` and `time` (see [Animations](#animations)) |
 
 Command-line flags override the file; `NO_COLOR=1` overrides colour in both.
 A malformed config is reported on stderr and ignored.

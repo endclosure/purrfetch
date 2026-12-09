@@ -11,20 +11,22 @@ import (
 const version = "1.8.1"
 
 type config struct {
-	logo         string
-	structure    string
-	importConfig string
-	separator    string
-	keyColor     string
-	logoWidth    int
-	logoStyle    logoStyle
-	noColor      bool
-	palette      bool
-	stdout       bool
-	asJSON       bool
-	listLogos    bool
-	showVer      bool
-	update       bool
+	logo          string
+	structure     string
+	importConfig  string
+	separator     string
+	keyColor      string
+	logoWidth     int
+	logoStyle     logoStyle
+	animation     string
+	animationFile string
+	noColor       bool
+	palette       bool
+	stdout        bool
+	asJSON        bool
+	listLogos     bool
+	showVer       bool
+	update        bool
 }
 
 func main() {
@@ -44,6 +46,8 @@ func main() {
 	flag.StringVar(&cfg.separator, "separator", defaults.Separator, "text between keys and values")
 	flag.StringVar(&cfg.keyColor, "key-color", defaults.KeyColor, "colour for keys: a name, 0-255, or #rrggbb")
 	flag.IntVar(&cfg.logoWidth, "logo-width", defaults.LogoWidth, "image logo width in columns")
+	flag.StringVar(&cfg.animation, "animation", defaults.Animation.kind, "intro animation: colorwave, gif, decode or typewriter")
+	flag.StringVar(&cfg.animationFile, "animation-file", defaults.Animation.path, "path to the .gif used by --animation gif")
 	flag.BoolVar(&cfg.palette, "palette", defaults.Palette, "show the colour palette rows")
 	flag.BoolVar(&cfg.noColor, "no-color", !defaults.Color, "disable colors")
 	flag.BoolVar(&cfg.stdout, "stdout", false, "print information without a logo")
@@ -134,6 +138,36 @@ func main() {
 		fatal(err)
 	}
 	logo = styleLogo(logo, cfg.logoStyle, !cfg.noColor)
+
+	animation := defaults.Animation
+	if explicit["animation"] {
+		kind, ok := parseAnimationKind(cfg.animation)
+		if !ok {
+			fmt.Fprintf(os.Stderr, "purrfetch: unknown animation %q (use colorwave, gif, decode or typewriter)\n", cfg.animation)
+			animation = animationSpec{}
+		} else {
+			animation.kind = kind
+		}
+	}
+	if explicit["animation-file"] {
+		animation.path = expandHome(strings.TrimSpace(cfg.animationFile))
+		if animation.kind == "" {
+			animation.kind = animationGIF
+		}
+	}
+	if animation.kind == animationGIF && animation.path == "" {
+		fmt.Fprintln(os.Stderr, "purrfetch: the gif animation needs a file; set it with --animation-file or \"path\" in the config")
+		animation = animationSpec{}
+	}
+
+	if animation.kind != "" && !cfg.stdout && isTerminal(os.Stdout) && (animation.kind != animationColorWave || !cfg.noColor) {
+		if err := runAnimation(animation, in, logo, logoColors(cfg.logo), !cfg.noColor, separator, palette, cfg.logoWidth); err == nil {
+			return
+		} else {
+			fmt.Fprintf(os.Stderr, "purrfetch: %v\n", err)
+		}
+	}
+
 	render(in, logo, logoColors(cfg.logo), !cfg.noColor, separator, palette)
 }
 
@@ -198,9 +232,11 @@ Modules for --structure:
 Config:
   ~/.config/purrfetch/config.json (Linux, macOS) or
   %%AppData%%\purrfetch\config.json (Windows) may set "logo", "color",
-  "structure", "separator", "keyColor", "logoWidth" and "palette".
-  "logo" is a name or art file, or an object such as
+  "structure", "separator", "keyColor", "logoWidth", "palette" and
+  "animation". "logo" is a name or art file, or an object such as
   {"source": "art.txt", "color": {"1": "magenta"}, "padding": {"right": 2}}.
+  "animation" is "colorwave", "decode", "typewriter", or
+  {"type": "gif", "path": "~/cat.gif", "fps": 12, "time": 4}.
 
 Examples:
   purrfetch                      detected distro logo + your system info
@@ -211,6 +247,8 @@ Examples:
   purrfetch -l cat               force the cat
   purrfetch -s min               just the essentials
   purrfetch -s "all:-gpu"        everything except the GPU
+  purrfetch --animation decode   scramble the fetch into place
+  purrfetch --animation gif --animation-file cat.gif
   purrfetch --stdout             no logo, neofetch-style
   purrfetch --json               machine-readable output
   purrfetch -update              install the latest release

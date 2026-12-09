@@ -1,4 +1,5 @@
 set -l logos auto cat small none almalinux alpine amazon arch artix bedrock cachyos centos debian deepin elementary endeavouros fedora gentoo kali linuxmint macos manjaro mx nixos opensuse pop raspbian rocky slackware ubuntu void windows zorin
+set -l animations colorwave gif decode typewriter
 set -l modules os host board bios kernel uptime processes loadavg packages shell resolution de wm theme icons font terminal cpu cputemp gpu sound memory swap disk localip locale battery users all min
 
 complete -c purrfetch -f
@@ -18,6 +19,8 @@ complete -c purrfetch -n 'not __fish_seen_subcommand_from spin' -l config -x -a 
 complete -c purrfetch -n 'not __fish_seen_subcommand_from spin' -l separator -x -d 'text between keys and values'
 complete -c purrfetch -n 'not __fish_seen_subcommand_from spin' -l key-color -x -d 'colour for keys'
 complete -c purrfetch -n 'not __fish_seen_subcommand_from spin' -l logo-width -x -d 'image logo width in columns'
+complete -c purrfetch -n 'not __fish_seen_subcommand_from spin' -l animation -x -a "$animations" -d 'intro animation'
+complete -c purrfetch -n 'not __fish_seen_subcommand_from spin' -l animation-file -x -d 'gif for the gif animation'
 complete -c purrfetch -n 'not __fish_seen_subcommand_from spin' -l palette -d 'show the colour palette rows'
 complete -c purrfetch -n 'not __fish_seen_subcommand_from spin' -l no-color -d 'disable colors'
 complete -c purrfetch -n 'not __fish_seen_subcommand_from spin' -l stdout -d 'print information without a logo'

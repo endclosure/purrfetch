@@ -18,6 +18,7 @@ type settings struct {
 	KeyColor  string
 	LogoWidth int
 	Palette   bool
+	Animation animationSpec
 }
 
 func defaultSettings() settings {
@@ -32,6 +33,7 @@ type configFile struct {
 	KeyColor  *string         `json:"keyColor"`
 	LogoWidth *int            `json:"logoWidth"`
 	Palette   *bool           `json:"palette"`
+	Animation json.RawMessage `json:"animation"`
 }
 
 func configPath() string {
@@ -88,6 +90,14 @@ func loadSettings() settings {
 	}
 	if cf.Palette != nil {
 		s.Palette = *cf.Palette
+	}
+	if len(cf.Animation) > 0 {
+		spec, err := parseAnimationSetting(cf.Animation)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "purrfetch: %s: %v\n", path, err)
+		} else {
+			s.Animation = spec
+		}
 	}
 	return s
 }

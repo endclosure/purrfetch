@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"regexp"
 	"strconv"
@@ -121,6 +122,17 @@ func lerp(a, b rgb, t float64) rgb {
 }
 
 func render(in info, logo []string, colors []rgb, useColor bool, separator string, palette bool) {
+	for _, line := range fetchLines(in, logo, colors, useColor, separator, palette) {
+		os.Stdout.WriteString(line)
+		os.Stdout.WriteString("\n")
+	}
+}
+
+func fetchLines(in info, logo []string, colors []rgb, useColor bool, separator string, palette bool) []string {
+	return layoutLines(in, logo, colors, useColor, separator, palette, 0)
+}
+
+func layoutLines(in info, logo []string, colors []rgb, useColor bool, separator string, palette bool, wave float64) []string {
 	logoWidth := 0
 	for _, line := range logo {
 		if n := visibleWidth(line); n > logoWidth {
@@ -129,62 +141,59 @@ func render(in info, logo []string, colors []rgb, useColor bool, separator strin
 	}
 
 	lines := infoLines(in, useColor, separator, palette)
-
 	blank := strings.Repeat(" ", logoWidth)
-
-	var out strings.Builder
-	out.Grow((logoWidth + 80) * (len(lines) + 1))
-	writeLine := func(line string) {
-		out.WriteString(strings.TrimRight(line, " "))
-		out.WriteByte('\n')
+	rows := make([]string, 0, len(lines)+len(in.Footer))
+	add := func(line string) {
+		rows = append(rows, strings.TrimRight(line, " "))
 	}
 
 	if logoWidth == 0 {
 		for _, line := range lines {
-			writeLine(line)
+			add(line)
 		}
-	} else {
-		rows := len(lines)
-		if len(logo) > rows {
-			rows = len(logo)
-		}
-
-		for i := 0; i < rows; i++ {
-			left := blank
-			if i < len(logo) && strings.TrimSpace(stripANSI(logo[i])) != "" {
-				left = padRight(logo[i], logoWidth)
-				if useColor && !strings.Contains(logo[i], "\x1b") {
-					t := 0.0
-					if len(logo) > 1 {
-						t = float64(i) / float64(len(logo)-1)
-					}
-					left = colorize(logoColorAt(colors, t), left)
-				}
-			}
-
-			right := ""
-			if i < len(lines) {
-				right = lines[i]
-			}
-			if right == "" {
-				writeLine(left)
-				continue
-			}
-			out.WriteString(left)
-			out.WriteString("   ")
-			out.WriteString(right)
-			out.WriteByte('\n')
-		}
-
-		for _, line := range in.Footer {
-			if !useColor {
-				line = stripANSI(line)
-			}
-			writeLine(line)
-		}
+		return rows
 	}
 
-	os.Stdout.WriteString(out.String())
+	total := len(lines)
+	if len(logo) > total {
+		total = len(logo)
+	}
+
+	for i := 0; i < total; i++ {
+		left := blank
+		if i < len(logo) && strings.TrimSpace(stripANSI(logo[i])) != "" {
+			left = padRight(logo[i], logoWidth)
+			if useColor && !strings.Contains(logo[i], "\x1b") {
+				t := 0.0
+				if len(logo) > 1 {
+					t = float64(i) / float64(len(logo)-1)
+				}
+				c := logoColorAt(colors, t)
+				if wave != 0 {
+					c = waveColor(c, math.Mod(wave+t*0.35, 1))
+				}
+				left = colorize(c, left)
+			}
+		}
+
+		right := ""
+		if i < len(lines) {
+			right = lines[i]
+		}
+		if right == "" {
+			add(left)
+			continue
+		}
+		add(left + "   " + right)
+	}
+
+	for _, line := range in.Footer {
+		if !useColor {
+			line = stripANSI(line)
+		}
+		add(line)
+	}
+	return rows
 }
 
 func infoLines(in info, useColor bool, separator string, palette bool) []string {

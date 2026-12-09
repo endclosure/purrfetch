@@ -30,9 +30,17 @@ func imageLogo(path string, width int, useColor bool) ([]string, error) {
 		return nil, fmt.Errorf("logo %s: %w", path, err)
 	}
 
+	lines := halfblockLines(img, width, useColor)
+	if len(lines) == 0 {
+		return nil, fmt.Errorf("logo %s: empty image", path)
+	}
+	return lines, nil
+}
+
+func halfblockLines(img image.Image, width int, useColor bool) []string {
 	bounds := img.Bounds()
 	if bounds.Dx() <= 0 || bounds.Dy() <= 0 {
-		return nil, fmt.Errorf("logo %s: empty image", path)
+		return nil
 	}
 
 	if width <= 0 {
@@ -64,7 +72,7 @@ func imageLogo(path string, width int, useColor bool) ([]string, error) {
 		}
 		lines = append(lines, line.String())
 	}
-	return lines, nil
+	return lines
 }
 
 func samplePixel(img image.Image, bounds image.Rectangle, x, y, width, height int) pixel {
