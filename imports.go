@@ -26,6 +26,7 @@ type importedConfig struct {
 	LogoStyle   logoStyle
 	Structure   string
 	Separator   string
+	Animation   animationSpec
 	Labels      map[string]string
 	Colors      map[string]string
 	Layout      []layoutItem
@@ -232,9 +233,10 @@ func removeTrailingCommas(src string) string {
 }
 
 type fastfetchFile struct {
-	Logo    json.RawMessage   `json:"logo"`
-	Modules []json.RawMessage `json:"modules"`
-	Display struct {
+	Logo      json.RawMessage   `json:"logo"`
+	Animation json.RawMessage   `json:"animation"`
+	Modules   []json.RawMessage `json:"modules"`
+	Display   struct {
 		Separator string `json:"separator"`
 	} `json:"display"`
 }
@@ -257,6 +259,19 @@ func parseFastfetch(data []byte) (importedConfig, error) {
 	out.Logo, out.LogoIgnored = fastfetchLogo(file.Logo)
 	out.LogoWidth = fastfetchLogoWidth(file.Logo)
 	out.LogoStyle = fastfetchLogoStyle(file.Logo)
+
+	rawAnimation := file.Animation
+	if len(rawAnimation) == 0 {
+		rawAnimation = fastfetchLogoAnimation(file.Logo)
+	}
+	if len(rawAnimation) > 0 {
+		spec, err := parseAnimationSetting(rawAnimation)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "purrfetch: %v\n", err)
+		} else {
+			out.Animation = spec
+		}
+	}
 
 	ids := make([]string, 0, len(file.Modules))
 	seen := make(map[string]bool, len(file.Modules))
@@ -284,6 +299,17 @@ func parseFastfetch(data []byte) (importedConfig, error) {
 		return out, fmt.Errorf("fastfetch config: no logo or modules found")
 	}
 	return out, nil
+}
+
+func fastfetchLogoAnimation(raw json.RawMessage) json.RawMessage {
+	if len(raw) == 0 {
+		return nil
+	}
+	var obj map[string]json.RawMessage
+	if json.Unmarshal(raw, &obj) != nil {
+		return nil
+	}
+	return obj["animation"]
 }
 
 func fastfetchItem(raw json.RawMessage) (*layoutItem, string, bool) {

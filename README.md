@@ -275,9 +275,18 @@ The short form is a string; the object form adds settings:
 }
 ```
 
+The key is read from `config.json` and from the fastfetch-style `config.jsonc`,
+where it can sit at the top level or inside the `logo` object. Numeric settings
+accept strings too, so `"fps": "120"` works.
+
 `path` is required for `gif`, `fps` is capped at 120, and `time` is the number
 of seconds to play; `0` keeps the colour wave or a GIF looping until Ctrl+C.
-Each animation ends on the normal static fetch. Animations need a terminal: piped or redirected output prints the
+Each animation ends on the normal static fetch.
+
+Text logos, bundled distro art and custom ASCII art animate together with the
+information. When the logo is an image or a GIF, the animation runs on the text
+only and the image is drawn when it finishes, so it still works in kitty and
+iTerm2 where the logo is an inline picture. Animations need a terminal: piped or redirected output prints the
 plain fetch, and `Ctrl+C` restores the cursor. `--no-color` disables the colour
 wave; a GIF still plays as a monochrome brightness ramp.
 

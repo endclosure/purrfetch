@@ -70,6 +70,52 @@ func TestParseAnimationSetting(t *testing.T) {
 	}
 }
 
+func TestParseAnimationStringNumbers(t *testing.T) {
+	spec, err := parseAnimationSetting(json.RawMessage(`{"type": "decode", "fps": "120", "time": "4"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if spec.kind != animationDecode || spec.fps != 120 || spec.seconds != 4 || !spec.hasTime {
+		t.Errorf("got %+v", spec)
+	}
+}
+
+func TestFastfetchAnimation(t *testing.T) {
+	cases := []struct {
+		name string
+		raw  string
+		kind string
+		fps  int
+	}{
+		{
+			name: "top level",
+			raw:  `{"logo": "small", "animation": "colorwave", "modules": ["os"]}`,
+			kind: animationColorWave,
+		},
+		{
+			name: "inside logo",
+			raw:  `{"logo": {"type": "auto", "source": "/tmp/a.png", "animation": {"type": "decode", "fps": "120", "time": 4}}, "modules": ["os"]}`,
+			kind: animationDecode,
+			fps:  120,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			out, err := parseFastfetch([]byte(tc.raw))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if out.Animation.kind != tc.kind {
+				t.Errorf("kind = %q, want %q", out.Animation.kind, tc.kind)
+			}
+			if tc.fps != 0 && out.Animation.fps != tc.fps {
+				t.Errorf("fps = %d, want %d", out.Animation.fps, tc.fps)
+			}
+		})
+	}
+}
+
 func mustHome(t *testing.T) string {
 	t.Helper()
 	home, err := os.UserHomeDir()

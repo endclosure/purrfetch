@@ -124,22 +124,12 @@ func main() {
 		return
 	}
 
-	if cfg.logo != "" && isImagePath(cfg.logo) && supportedImage(cfg.logo) && isTerminal(os.Stdout) {
-		if protocol := imageProtocolFor(); protocol != protocolHalfblock {
-			if err := renderImage(in, cfg.logo, cfg.logoWidth, !cfg.noColor, separator, palette, protocol); err != nil {
-				fatal(err)
-			}
-			return
-		}
-	}
-
-	logo, err := loadLogo(cfg.logo, cfg.logoWidth, !cfg.noColor)
-	if err != nil {
-		fatal(err)
-	}
-	logo = styleLogo(logo, cfg.logoStyle, !cfg.noColor)
+	useColor := !cfg.noColor
 
 	animation := defaults.Animation
+	if imported.Animation.kind != "" {
+		animation = imported.Animation
+	}
 	if explicit["animation"] {
 		kind, ok := parseAnimationKind(cfg.animation)
 		if !ok {
@@ -160,15 +150,41 @@ func main() {
 		animation = animationSpec{}
 	}
 
-	if animation.kind != "" && !cfg.stdout && isTerminal(os.Stdout) && (animation.kind != animationColorWave || !cfg.noColor) {
-		if err := runAnimation(animation, in, logo, logoColors(cfg.logo), !cfg.noColor, separator, palette, cfg.logoWidth); err == nil {
+	playAnimation := animation.kind != "" && !cfg.stdout && isTerminal(os.Stdout) && (animation.kind != animationColorWave || useColor)
+	imageLogo := cfg.logo != "" && isImagePath(cfg.logo) && supportedImage(cfg.logo)
+
+	if imageLogo && isTerminal(os.Stdout) {
+		if playAnimation {
+			if rows, err := runAnimation(animation, in, nil, nil, useColor, separator, palette, cfg.logoWidth); err == nil {
+				clearRenderedBlock(rows)
+			} else {
+				fmt.Fprintf(os.Stderr, "purrfetch: %v\n", err)
+			}
+			playAnimation = false
+		}
+		if protocol := imageProtocolFor(); protocol != protocolHalfblock {
+			if err := renderImage(in, cfg.logo, cfg.logoWidth, useColor, separator, palette, protocol); err != nil {
+				fatal(err)
+			}
+			return
+		}
+	}
+
+	logo, err := loadLogo(cfg.logo, cfg.logoWidth, useColor)
+	if err != nil {
+		fatal(err)
+	}
+	logo = styleLogo(logo, cfg.logoStyle, useColor)
+
+	if playAnimation {
+		if _, err := runAnimation(animation, in, logo, logoColors(cfg.logo), useColor, separator, palette, cfg.logoWidth); err == nil {
 			return
 		} else {
 			fmt.Fprintf(os.Stderr, "purrfetch: %v\n", err)
 		}
 	}
 
-	render(in, logo, logoColors(cfg.logo), !cfg.noColor, separator, palette)
+	render(in, logo, logoColors(cfg.logo), useColor, separator, palette)
 }
 
 func loadImport(spec string) (importedConfig, bool) {
