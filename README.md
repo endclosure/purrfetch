@@ -53,6 +53,10 @@ sudo make install-man           # purrfetch(1) and purrfetch-spin(1)
 sudo make install-completions   # bash, zsh and fish completions
 ```
 
+`make install` also creates a `purr` symlink next to the binary, so `purr` and
+`purrfetch` are the same command. The Arch package does the same, and the
+Windows installer adds `purr.exe` beside `purrfetch.exe`.
+
 Pick another prefix, or install without root:
 
 ```sh
@@ -124,14 +128,15 @@ purrfetch
 ```
 
 A native Windows build is also published. The setup program installs the
-command for your user, so `purrfetch` works in Command Prompt and PowerShell
-without administrator rights:
+command for your user, so `purrfetch` and its `purr` alias work in Command
+Prompt and PowerShell without administrator rights:
 
 1. Download `purrfetch-1.9.2-windows-amd64-setup.exe` (or `-arm64`) from
    Releases and run it.
 2. It copies `purrfetch.exe` to `%LOCALAPPDATA%\Programs\purrfetch`, adds that
-   folder to your user `PATH`, registers purrfetch in Settings > Apps, and
-   creates `%AppData%\purrfetch\config.json` with the default keys.
+   folder to your user `PATH`, writes `purr.exe` beside it, registers purrfetch
+   in Settings > Apps, and creates `%AppData%\purrfetch\config.json` with the
+   default keys.
 3. Open a **new** Command Prompt or PowerShell window, then run:
 
 ```powershell
@@ -168,6 +173,7 @@ Without `make`:
 ```sh
 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o purrfetch .
 install -Dm755 purrfetch "$HOME/.local/bin/purrfetch"
+ln -sf purrfetch "$HOME/.local/bin/purr"
 ```
 
 Then run it:

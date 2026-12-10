@@ -112,7 +112,11 @@ func animate(in info, logo []string, colors []rgb, useColor bool, fps int, secon
 		}
 	}
 
-	right := infoLines(in, useColor, separator, palette)
+	avail := animationWidth() - width - 3
+	if avail < 20 {
+		avail = 20
+	}
+	right := wrapRows(infoLines(in, useColor, separator, palette), avail)
 	rows := len(canvas)
 	if len(right) > rows {
 		rows = len(right)
@@ -126,8 +130,8 @@ func animate(in info, logo []string, colors []rgb, useColor bool, fps int, secon
 		}
 	}
 
-	fmt.Print("\x1b[?25l")
-	restore := func() { fmt.Print("\x1b[?25h") }
+	fmt.Print("\x1b[?25l\x1b[?7l")
+	restore := func() { fmt.Print("\x1b[?7h\x1b[?25h") }
 	defer restore()
 
 	signals := make(chan os.Signal, 1)

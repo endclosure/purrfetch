@@ -272,7 +272,9 @@ func usage() {
 
 Usage:
   purrfetch [options]
+  purr [options]           same command, shorter name
   purrfetch spin [options]
+  purr spin [options]
 
 Commands:
   spin   rotate the logo in place, like fastfetch's spin logo type

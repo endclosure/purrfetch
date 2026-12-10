@@ -5,8 +5,10 @@ import (
 	"image"
 	"image/color"
 	"image/gif"
+	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -189,6 +191,34 @@ func TestGIFAnimationFrames(t *testing.T) {
 	}
 	if len(mono) != 2 || visibleWidth(mono[0][0]) != 4 {
 		t.Errorf("monochrome frames = %d", len(mono))
+	}
+}
+
+func TestAnimationTogglesWrapping(t *testing.T) {
+	old := os.Stdout
+	read, write, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.Stdout = write
+
+	restore := beginAnimation(true)
+	restore()
+	restore()
+
+	write.Close()
+	os.Stdout = old
+
+	data, err := io.ReadAll(read)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := string(data)
+	if !strings.Contains(out, "\x1b[?7l") {
+		t.Errorf("wrapping was not turned off: %q", out)
+	}
+	if got := strings.Count(out, "\x1b[?7h"); got != 1 {
+		t.Errorf("wrapping was restored %d times, want 1: %q", got, out)
 	}
 }
 

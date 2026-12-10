@@ -15,12 +15,43 @@ const (
 	enableVirtualTerminalProcessing = 0x0004
 )
 
+type consoleCoord struct{ x, y int16 }
+
+type consoleRect struct {
+	left, top, right, bottom int16
+}
+
+type consoleScreenBufferInfo struct {
+	size              consoleCoord
+	cursorPosition    consoleCoord
+	attributes        uint16
+	window            consoleRect
+	maximumWindowSize consoleCoord
+}
+
 var (
-	kernel32       = syscall.NewLazyDLL("kernel32.dll")
-	getStdHandle   = kernel32.NewProc("GetStdHandle")
-	getConsoleMode = kernel32.NewProc("GetConsoleMode")
-	setConsoleMode = kernel32.NewProc("SetConsoleMode")
+	kernel32                   = syscall.NewLazyDLL("kernel32.dll")
+	getStdHandle               = kernel32.NewProc("GetStdHandle")
+	getConsoleMode             = kernel32.NewProc("GetConsoleMode")
+	setConsoleMode             = kernel32.NewProc("SetConsoleMode")
+	getConsoleScreenBufferInfo = kernel32.NewProc("GetConsoleScreenBufferInfo")
 )
+
+func terminalWidth() int {
+	h, _, _ := getStdHandle.Call(stdOutputHandle)
+	if h == 0 || h == ^uintptr(0) {
+		return 0
+	}
+	var info consoleScreenBufferInfo
+	if ok, _, _ := getConsoleScreenBufferInfo.Call(h, uintptr(unsafe.Pointer(&info))); ok == 0 {
+		return 0
+	}
+	width := int(info.window.right-info.window.left) + 1
+	if width <= 0 {
+		return 0
+	}
+	return width
+}
 
 var consoleANSI = enableConsoleANSI()
 

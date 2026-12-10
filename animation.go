@@ -12,6 +12,7 @@ import (
 	"os/signal"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 	"unicode/utf8"
@@ -218,8 +219,102 @@ func joinLogoRows(logo []string, width int, right []string) []string {
 	return out
 }
 
+func animationWidth() int {
+	if width := terminalWidth(); width > 0 {
+		return width
+	}
+	return 80
+}
+
+func animationTextWidth(sink frameSink) int {
+	width := animationWidth()
+	switch w := sink.(type) {
+	case *textFrameWriter:
+		width -= w.col
+	case *logoFrameWriter:
+		width -= w.width + 3
+	}
+	if width < 20 {
+		width = 20
+	}
+	return width
+}
+
+func wrapRows(rows []string, width int) []string {
+	if width <= 0 {
+		return rows
+	}
+	out := make([]string, 0, len(rows))
+	for _, row := range rows {
+		if visibleWidth(row) <= width {
+			out = append(out, row)
+			continue
+		}
+		out = append(out, wrapRow(row, width)...)
+	}
+	return out
+}
+
+func wrapRow(row string, width int) []string {
+	lines := make([]string, 0, 2)
+	var (
+		line   strings.Builder
+		active strings.Builder
+		column int
+	)
+
+	flush := func() {
+		if active.Len() > 0 {
+			line.WriteString(resetSGR)
+		}
+		lines = append(lines, line.String())
+		line.Reset()
+		line.WriteString(active.String())
+		column = 0
+	}
+
+	for i := 0; i < len(row); {
+		if row[i] == 0x1b && i+1 < len(row) && row[i+1] == '[' {
+			j := i + 2
+			for j < len(row) && !(row[j] >= '@' && row[j] <= '~') {
+				j++
+			}
+			if j < len(row) {
+				j++
+			}
+			seq := row[i:j]
+			if strings.HasSuffix(seq, "m") {
+				if seq == resetSGR || seq == "\x1b[m" {
+					active.Reset()
+				} else {
+					active.WriteString(seq)
+				}
+			}
+			line.WriteString(seq)
+			i = j
+			continue
+		}
+
+		r, size := utf8.DecodeRuneInString(row[i:])
+		i += size
+		if column >= width {
+			flush()
+		}
+		line.WriteRune(r)
+		column++
+	}
+
+	if line.Len() > 0 || len(lines) == 0 {
+		if active.Len() > 0 {
+			line.WriteString(resetSGR)
+		}
+		lines = append(lines, line.String())
+	}
+	return lines
+}
+
 func animateInfo(spec animationSpec, in info, useColor bool, separator string, palette bool, sink frameSink) {
-	lines := infoLines(in, useColor, separator, palette)
+	lines := wrapRows(infoLines(in, useColor, separator, palette), animationTextWidth(sink))
 
 	fps := spec.fps
 	if fps <= 0 {
@@ -241,7 +336,7 @@ func animateInfo(spec animationSpec, in info, useColor bool, separator string, p
 		frames = 8
 	}
 
-	end := beginAnimation()
+	end := beginAnimation(true)
 	defer end()
 
 	for frame := 0; forever || frame < frames; frame++ {
@@ -351,13 +446,28 @@ func (w *frameWriter) draw(rows []string) {
 	w.drawn = total
 }
 
-func beginAnimation() func() {
-	fmt.Print("\x1b[?25l")
-	restore := func() { fmt.Print("\x1b[?25h") }
+func beginAnimation(noWrap bool) func() {
+	if noWrap {
+		fmt.Print("\x1b[?25l\x1b[?7l")
+	} else {
+		fmt.Print("\x1b[?25l")
+	}
 
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
 	done := make(chan struct{})
+
+	var once sync.Once
+	restore := func() {
+		once.Do(func() {
+			if noWrap {
+				fmt.Print("\x1b[?7h")
+			}
+			fmt.Print("\x1b[?25h")
+			signal.Stop(signals)
+			close(done)
+		})
+	}
 
 	go func() {
 		select {
@@ -369,11 +479,7 @@ func beginAnimation() func() {
 		}
 	}()
 
-	return func() {
-		close(done)
-		signal.Stop(signals)
-		restore()
-	}
+	return restore
 }
 
 func playColorWave(spec animationSpec, in info, logo []string, colors []rgb, useColor bool, separator string, palette bool) int {
@@ -386,20 +492,23 @@ func playColorWave(spec animationSpec, in info, logo []string, colors []rgb, use
 	}
 
 	duration, forever := spec.duration(2.5)
-	end := beginAnimation()
+	end := beginAnimation(true)
 	defer end()
+
+	limit := animationWidth()
+	settled := wrapRows(fetchLines(in, logo, colors, useColor, separator, palette), limit)
 
 	writer := &frameWriter{}
 	start := time.Now()
 	for frame := 0; ; frame++ {
 		wave := math.Mod(float64(frame)/float64(fps)/2.5, 1)
-		writer.draw(layoutLines(in, logo, colors, useColor, separator, palette, wave))
+		writer.draw(wrapRows(layoutLines(in, logo, colors, useColor, separator, palette, wave), limit))
 		if !forever && time.Since(start) >= duration {
 			break
 		}
 		time.Sleep(time.Second / time.Duration(fps))
 	}
-	writer.draw(fetchLines(in, logo, colors, useColor, separator, palette))
+	writer.draw(settled)
 	return writer.drawn
 }
 
@@ -424,9 +533,9 @@ func playDecode(spec animationSpec, in info, logo []string, colors []rgb, useCol
 		frames = 8
 	}
 
-	lines := fetchLines(in, logo, colors, useColor, separator, palette)
+	lines := wrapRows(fetchLines(in, logo, colors, useColor, separator, palette), animationWidth())
 
-	end := beginAnimation()
+	end := beginAnimation(true)
 	defer end()
 
 	writer := &frameWriter{}
@@ -462,7 +571,7 @@ func playTypewriter(spec animationSpec, in info, logo []string, colors []rgb, us
 		delay = 25 * time.Millisecond
 	}
 
-	end := beginAnimation()
+	end := beginAnimation(false)
 	defer end()
 
 	for _, line := range lines {
@@ -480,6 +589,7 @@ func playGIF(spec animationSpec, in info, logo []string, colors []rgb, useColor 
 	if width <= 0 {
 		width = defaultGIFWidth
 	}
+	limit := animationWidth()
 
 	frames, delays, err := gifFrames(spec.path, width, useColor)
 	if err != nil {
@@ -515,11 +625,11 @@ func playGIF(spec animationSpec, in info, logo []string, colors []rgb, useColor 
 			}
 			lines[row] = strings.TrimRight(left+"   "+text, " ")
 		}
-		block[i] = lines
+		block[i] = wrapRows(lines, limit)
 	}
 
 	duration, forever := spec.duration(3)
-	end := beginAnimation()
+	end := beginAnimation(true)
 	defer end()
 
 	writer := &frameWriter{}
@@ -545,7 +655,7 @@ func playGIF(spec animationSpec, in info, logo []string, colors []rgb, useColor 
 		time.Sleep(wait)
 	}
 
-	writer.draw(fetchLines(in, logo, colors, useColor, separator, palette))
+	writer.draw(wrapRows(fetchLines(in, logo, colors, useColor, separator, palette), limit))
 	return writer.drawn, nil
 }
 

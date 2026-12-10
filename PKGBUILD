@@ -23,12 +23,16 @@ build() {
 
 package() {
   install -Dm755 "$srcdir/$pkgname-$pkgver/purrfetch" "$pkgdir/usr/bin/purrfetch"
+  ln -s purrfetch "$pkgdir/usr/bin/purr"
   install -Dm644 "$srcdir/$pkgname-$pkgver/README.md" "$pkgdir/usr/share/doc/$pkgname/README.md"
   install -Dm644 "$srcdir/$pkgname-$pkgver/NOTICE" "$pkgdir/usr/share/licenses/$pkgname/NOTICE"
   install -Dm644 "$srcdir/$pkgname-$pkgver/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -Dm644 "$srcdir/$pkgname-$pkgver/man/purrfetch.1" "$pkgdir/usr/share/man/man1/purrfetch.1"
   install -Dm644 "$srcdir/$pkgname-$pkgver/man/purrfetch-spin.1" "$pkgdir/usr/share/man/man1/purrfetch-spin.1"
   install -Dm644 "$srcdir/$pkgname-$pkgver/completions/purrfetch.bash" "$pkgdir/usr/share/bash-completion/completions/purrfetch"
+  ln -s purrfetch "$pkgdir/usr/share/bash-completion/completions/purr"
   install -Dm644 "$srcdir/$pkgname-$pkgver/completions/_purrfetch" "$pkgdir/usr/share/zsh/site-functions/_purrfetch"
+  ln -s _purrfetch "$pkgdir/usr/share/zsh/site-functions/_purr"
   install -Dm644 "$srcdir/$pkgname-$pkgver/completions/purrfetch.fish" "$pkgdir/usr/share/fish/vendor_completions.d/purrfetch.fish"
+  ln -s purrfetch.fish "$pkgdir/usr/share/fish/vendor_completions.d/purr.fish"
 }

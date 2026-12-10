@@ -351,6 +351,7 @@ func replaceBinary(target string, data []byte) error {
 			return fmt.Errorf("cannot replace %s: %w%s", target, err, elevationHint())
 		}
 		_ = os.Remove(old)
+		refreshWindowsAlias(dir, target, data, mode)
 		return nil
 	}
 
@@ -358,6 +359,21 @@ func replaceBinary(target string, data []byte) error {
 		return fmt.Errorf("cannot replace %s: %w%s", target, err, elevationHint())
 	}
 	return nil
+}
+
+func refreshWindowsAlias(dir, target string, data []byte, mode os.FileMode) {
+	if runtime.GOOS != "windows" {
+		return
+	}
+	for _, name := range []string{"purrfetch.exe", "purr.exe"} {
+		path := filepath.Join(dir, name)
+		if filepath.Clean(path) == filepath.Clean(target) {
+			continue
+		}
+		if _, err := os.Stat(path); err == nil {
+			_ = os.WriteFile(path, data, mode)
+		}
+	}
 }
 
 func elevationHint() string {

@@ -18,6 +18,7 @@ var installVersion = "1.9.2"
 
 const (
 	appName         = "purrfetch"
+	aliasName       = "purr"
 	mbYesNo         = 0x00000004
 	mbIconError     = 0x00000010
 	mbIconQuestion  = 0x00000020
@@ -138,8 +139,9 @@ func usage() {
 	const text = `purrfetch setup %s
 
 Installs purrfetch for the current user and adds it to PATH, so the
-command works in Command Prompt and PowerShell. A starter config file
-is created in %%AppData%%\purrfetch\config.json.
+command works in Command Prompt and PowerShell. The same binary is also
+installed as purr. A starter config file is created in
+%%AppData%%\purrfetch\config.json.
 
 Usage:
   install   purrfetch-setup.exe [options]
@@ -217,6 +219,9 @@ func runInstall() {
 	if err := os.WriteFile(exe, payload, 0o755); err != nil {
 		fail("could not write %s: %v", exe, err)
 	}
+	if err := os.WriteFile(filepath.Join(dir, aliasName+".exe"), payload, 0o755); err != nil {
+		say("warning: could not write the %s alias: %v", aliasName, err)
+	}
 
 	uninstaller := filepath.Join(dir, "uninstall.exe")
 	self, selfErr := os.Executable()
@@ -234,7 +239,7 @@ func runInstall() {
 	}
 	broadcastEnv()
 
-	msg := fmt.Sprintf("purrfetch %s installed to\r\n%s\r\n\r\nIt is now on your user PATH. Open a new Command Prompt or\r\nPowerShell window, then run:\r\n\r\n    purrfetch", installVersion, dir)
+	msg := fmt.Sprintf("purrfetch %s installed to\r\n%s\r\n\r\nIt is now on your user PATH, as both purrfetch and purr.\r\nOpen a new Command Prompt or PowerShell window, then run:\r\n\r\n    purrfetch", installVersion, dir)
 	configFile, cfgErr := writeStarterConfig()
 	if cfgErr != nil {
 		msg += fmt.Sprintf("\r\n\r\nThe config file %s could not be written: %v", configFile, cfgErr)
@@ -260,6 +265,7 @@ func runUninstall(assumeYes bool) {
 	deleteUninstallEntry()
 
 	os.Remove(filepath.Join(dir, appName+".exe"))
+	os.Remove(filepath.Join(dir, aliasName+".exe"))
 	broadcastEnv()
 
 	self, selfErr := os.Executable()

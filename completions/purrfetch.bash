@@ -54,4 +54,4 @@ _purrfetch() {
 	return 0
 }
 
-complete -F _purrfetch purrfetch
+complete -F _purrfetch purrfetch purr
