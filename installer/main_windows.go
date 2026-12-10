@@ -9,12 +9,13 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"syscall"
 	"unsafe"
 )
 
-var installVersion = "1.10.1"
+var installVersion = "1.10.2"
 
 const (
 	appName         = "purrfetch"
@@ -207,6 +208,10 @@ func writeStarterConfig() (string, error) {
 }
 
 func runInstall() {
+	if len(payload) < 1<<20 || payload[0] != 'M' || payload[1] != 'Z' {
+		fail("this setup contains no program; download purrfetch-%s-windows-%s-setup.exe again", installVersion, runtime.GOARCH)
+	}
+
 	dir, err := installDir()
 	if err != nil {
 		fail("%v", err)

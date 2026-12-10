@@ -132,7 +132,7 @@ A native Windows build is also published. The setup program installs the
 command for your user, so `purrfetch` and its `purr` alias work in Command
 Prompt and PowerShell without administrator rights:
 
-1. Download `purrfetch-1.10.1-windows-amd64-setup.exe` (or `-arm64`) from
+1. Download `purrfetch-1.10.2-windows-amd64-setup.exe` (or `-arm64`) from
    Releases and run it.
 2. It copies `purrfetch.exe` to `%LOCALAPPDATA%\Programs\purrfetch`, adds that
    folder to your user `PATH`, writes `purr.exe` beside it, registers purrfetch
@@ -145,7 +145,7 @@ purrfetch
 ```
 
 Terminal windows that were already open keep the old `PATH`; open a new one.
-For unattended setup use `purrfetch-1.10.1-windows-amd64-setup.exe /S`, and
+For unattended setup use `purrfetch-1.10.2-windows-amd64-setup.exe /S`, and
 remove purrfetch from Settings > Apps (or run `uninstall.exe` in the install
 folder). The binaries are not code-signed, so SmartScreen may ask you to
 confirm the download.
@@ -217,6 +217,7 @@ purrfetch --no-color             # plain text (NO_COLOR is also honoured)
 purrfetch --stdout               # neofetch-style: no logo
 purrfetch --json                 # machine-readable output
 purrfetch --list-logos           # built-in logos
+purrfetch -v                     # version (also --version)
 purrfetch --config fastfetch     # import ~/.config/fastfetch/config.jsonc
 purrfetch --config neofetch      # import ~/.config/neofetch/config.conf
 purrfetch --config ./my.jsonc    # import any config file (format detected)

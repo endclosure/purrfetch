@@ -27,6 +27,6 @@ for cmd in purrfetch purr
     complete -c $cmd -n 'not __fish_seen_subcommand_from spin' -l stdout -d 'print information without a logo'
     complete -c $cmd -n 'not __fish_seen_subcommand_from spin' -l json -d 'print JSON'
     complete -c $cmd -n 'not __fish_seen_subcommand_from spin' -l list-logos -d 'list the built-in logos and exit'
-    complete -c $cmd -n 'not __fish_seen_subcommand_from spin' -l version -d 'print the version and exit'
+    complete -c $cmd -n 'not __fish_seen_subcommand_from spin' -s v -l version -d 'print the version and exit'
     complete -c $cmd -n 'not __fish_seen_subcommand_from spin' -o update -d 'install the latest release'
 end

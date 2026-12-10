@@ -1,8 +1,10 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"math"
 	"os"
 	"os/signal"
@@ -27,7 +29,8 @@ func runSpin(args []string) {
 	var fps int
 	var seconds float64
 
-	fs := flag.NewFlagSet("spin", flag.ExitOnError)
+	fs := flag.NewFlagSet("spin", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
 	fs.StringVar(&logoName, "logo", defaults.Logo, "logo to spin: auto, cat, small, a distro name, or a file path")
 	fs.StringVar(&logoName, "l", defaults.Logo, "shorthand for --logo")
 	fs.StringVar(&structure, "structure", defaults.Structure, "modules to show")
@@ -36,11 +39,20 @@ func runSpin(args []string) {
 	fs.BoolVar(&noColor, "no-color", !defaults.Color, "disable colors")
 	fs.IntVar(&fps, "fps", 20, "frames per second")
 	fs.Float64Var(&seconds, "time", 2.5, "seconds to spin (0 = until interrupted)")
-	fs.Usage = func() {
+	spinUsage := func() {
 		fmt.Fprintln(os.Stderr, "Usage: purrfetch spin [options]\n\nOptions:")
+		fs.SetOutput(os.Stderr)
 		fs.PrintDefaults()
+		fs.SetOutput(io.Discard)
 	}
-	_ = fs.Parse(args)
+	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			spinUsage()
+			return
+		}
+		fmt.Fprintf(os.Stderr, "purrfetch spin: %s\n", flagError(err))
+		os.Exit(2)
+	}
 
 	explicit := make(map[string]bool)
 	fs.Visit(func(f *flag.Flag) { explicit[f.Name] = true })

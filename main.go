@@ -2,13 +2,15 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 )
 
-const version = "1.10.1"
+const version = "1.10.2"
 
 type config struct {
 	logo          string
@@ -40,28 +42,38 @@ func main() {
 	defaults := loadSettings()
 
 	var cfg config
-	flag.StringVar(&cfg.logo, "logo", defaults.Logo, "logo to show: auto, cat, small, a distro name, none, or a file path")
-	flag.StringVar(&cfg.logo, "l", defaults.Logo, "shorthand for --logo")
-	flag.StringVar(&cfg.structure, "structure", defaults.Structure, "modules to show, in order, e.g. \"os:kernel:cpu\" or \"all:-gpu\"")
-	flag.StringVar(&cfg.structure, "s", defaults.Structure, "shorthand for --structure")
-	flag.StringVar(&cfg.importConfig, "config", "", "import a config: fastfetch, neofetch, or a path to a config file")
-	flag.StringVar(&cfg.separator, "separator", defaults.Separator, "text between keys and values")
-	flag.StringVar(&cfg.keyColor, "key-color", defaults.KeyColor, "colour for keys: a name, 0-255, or #rrggbb")
-	flag.IntVar(&cfg.logoWidth, "logo-width", defaults.LogoWidth, "image logo width in columns")
-	flag.StringVar(&cfg.animation, "animation", defaults.Animation.kind, "intro animation: colorwave, gif, decode or typewriter")
-	flag.StringVar(&cfg.animationFile, "animation-file", defaults.Animation.path, "path to the .gif used by --animation gif")
-	flag.BoolVar(&cfg.palette, "palette", defaults.Palette, "show the colour palette rows")
-	flag.BoolVar(&cfg.noColor, "no-color", !defaults.Color, "disable colors")
-	flag.BoolVar(&cfg.stdout, "stdout", false, "print information without a logo")
-	flag.BoolVar(&cfg.asJSON, "json", false, "print the gathered information as JSON")
-	flag.BoolVar(&cfg.listLogos, "list-logos", false, "list the built-in logos and exit")
-	flag.BoolVar(&cfg.showVer, "version", false, "print the version and exit")
-	flag.BoolVar(&cfg.update, "update", false, "download and install the latest release")
-	flag.Usage = usage
-	flag.Parse()
+	fs := flag.NewFlagSet("purrfetch", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	fs.StringVar(&cfg.logo, "logo", defaults.Logo, "logo to show: auto, cat, small, a distro name, none, or a file path")
+	fs.StringVar(&cfg.logo, "l", defaults.Logo, "shorthand for --logo")
+	fs.StringVar(&cfg.structure, "structure", defaults.Structure, "modules to show, in order, e.g. \"os:kernel:cpu\" or \"all:-gpu\"")
+	fs.StringVar(&cfg.structure, "s", defaults.Structure, "shorthand for --structure")
+	fs.StringVar(&cfg.importConfig, "config", "", "import a config: fastfetch, neofetch, or a path to a config file")
+	fs.StringVar(&cfg.separator, "separator", defaults.Separator, "text between keys and values")
+	fs.StringVar(&cfg.keyColor, "key-color", defaults.KeyColor, "colour for keys: a name, 0-255, or #rrggbb")
+	fs.IntVar(&cfg.logoWidth, "logo-width", defaults.LogoWidth, "image logo width in columns")
+	fs.StringVar(&cfg.animation, "animation", defaults.Animation.kind, "intro animation: colorwave, gif, decode or typewriter")
+	fs.StringVar(&cfg.animationFile, "animation-file", defaults.Animation.path, "path to the .gif used by --animation gif")
+	fs.BoolVar(&cfg.palette, "palette", defaults.Palette, "show the colour palette rows")
+	fs.BoolVar(&cfg.noColor, "no-color", !defaults.Color, "disable colors")
+	fs.BoolVar(&cfg.stdout, "stdout", false, "print information without a logo")
+	fs.BoolVar(&cfg.asJSON, "json", false, "print the gathered information as JSON")
+	fs.BoolVar(&cfg.listLogos, "list-logos", false, "list the built-in logos and exit")
+	fs.BoolVar(&cfg.showVer, "version", false, "print the version and exit")
+	fs.BoolVar(&cfg.showVer, "v", false, "shorthand for --version")
+	fs.BoolVar(&cfg.showVer, "V", false, "shorthand for --version")
+	fs.BoolVar(&cfg.update, "update", false, "download and install the latest release")
+	if err := fs.Parse(os.Args[1:]); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			usage(fs)
+			return
+		}
+		fmt.Fprintf(os.Stderr, "purrfetch: %s\n", flagError(err))
+		os.Exit(2)
+	}
 
 	explicit := make(map[string]bool)
-	flag.Visit(func(f *flag.Flag) { explicit[f.Name] = true })
+	fs.Visit(func(f *flag.Flag) { explicit[f.Name] = true })
 
 	imported, explicitImport := loadImport(cfg.importConfig)
 	if imported.LogoIgnored && explicitImport {
@@ -279,7 +291,18 @@ func buildInfo(imported importedConfig, structure string, explicitStructure bool
 	return in, false
 }
 
-func usage() {
+func flagError(err error) string {
+	msg := err.Error()
+	if name, ok := strings.CutPrefix(msg, "flag provided but not defined: "); ok {
+		return fmt.Sprintf("unknown option %q; run purrfetch -h for the options", name)
+	}
+	if name, ok := strings.CutPrefix(msg, "flag needs an argument: "); ok {
+		return fmt.Sprintf("option %s needs a value", name)
+	}
+	return msg
+}
+
+func usage(fs *flag.FlagSet) {
 	fmt.Fprintf(os.Stderr, `purrfetch %s - a fast system information tool
 
 Usage:
@@ -294,7 +317,9 @@ Commands:
 
 Options:
 `, version)
-	flag.PrintDefaults()
+	fs.SetOutput(os.Stderr)
+	fs.PrintDefaults()
+	fs.SetOutput(io.Discard)
 	fmt.Fprintf(os.Stderr, `
 Modules for --structure:
   os host board bios kernel uptime processes loadavg packages shell resolution

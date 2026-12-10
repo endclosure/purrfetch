@@ -1,5 +1,5 @@
 pkgname=purrfetch
-pkgver=1.10.1
+pkgver=1.10.2
 pkgrel=1
 pkgdesc='Fast neofetch/fastfetch-style system information tool with a cat'
 arch=('x86_64' 'aarch64')

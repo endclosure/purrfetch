@@ -41,7 +41,7 @@ _purrfetch() {
 			'--stdout[print information without a logo]' \
 			'--json[print the gathered information as JSON]' \
 			'--list-logos[list the built-in logos and exit]' \
-			'--version[print the version and exit]' \
+			'(-v --version)'{-v,--version}'[print the version and exit]' \
 			'-update[install the latest release]' \
 			'(-h --help)'{-h,--help}'[show help]'
 		;;

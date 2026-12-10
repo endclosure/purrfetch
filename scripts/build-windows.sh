@@ -15,9 +15,15 @@ for arch in amd64 arm64; do
 	GOOS=windows GOARCH="$arch" CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" \
 		-o "installer/payloads/purrfetch-$arch.exe" .
 	echo "==> setup.exe ($arch)"
+	setup="distro/purrfetch-$VERSION-windows-$arch-setup.exe"
 	GOOS=windows GOARCH="$arch" CGO_ENABLED=0 go build -trimpath \
 		-ldflags "-s -w -H=windowsgui -X main.installVersion=$VERSION" \
-		-o "distro/purrfetch-$VERSION-windows-$arch-setup.exe" ./installer
+		-o "$setup" ./installer
+	size=$(wc -c < "$setup" | tr -d '[:space:]')
+	if [ "$size" -lt 5000000 ]; then
+		echo "$setup is only $size bytes: the embedded purrfetch program is missing" >&2
+		exit 1
+	fi
 done
 
 for arch in amd64 arm64; do

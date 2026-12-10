@@ -50,7 +50,7 @@ _purrfetch() {
 		return 0
 	fi
 
-	COMPREPLY=($(compgen -W "-l --logo -s --structure --config --separator --key-color --logo-width --animation --animation-file --palette --no-color --stdout --json --list-logos --version -update -h --help" -- "$cur"))
+	COMPREPLY=($(compgen -W "-l --logo -s --structure --config --separator --key-color --logo-width --animation --animation-file --palette --no-color --stdout --json --list-logos -v --version -update -h --help" -- "$cur"))
 	return 0
 }
 
