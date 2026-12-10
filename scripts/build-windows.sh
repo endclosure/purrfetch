@@ -26,6 +26,7 @@ for arch in amd64 arm64; do
 	rm -rf "$out"
 	mkdir -p "$out"
 	cp "installer/payloads/purrfetch-$arch.exe" "$out/purrfetch.exe"
+	cp "installer/payloads/purrfetch-$arch.exe" "$out/purr.exe"
 	cp README.md LICENSE NOTICE "$out/"
 	rm -f "distro/$name.zip"
 	(cd distro && zip -qr "$name.zip" "$name")

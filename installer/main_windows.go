@@ -14,7 +14,7 @@ import (
 	"unsafe"
 )
 
-var installVersion = "1.9.2"
+var installVersion = "1.10.0"
 
 const (
 	appName         = "purrfetch"

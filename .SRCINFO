@@ -1,6 +1,6 @@
 pkgbase = purrfetch
 	pkgdesc = Fast neofetch/fastfetch-style system information tool with a cat
-	pkgver = 1.9.2
+	pkgver = 1.10.0
 	pkgrel = 1
 	arch = x86_64
 	arch = aarch64
