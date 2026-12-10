@@ -66,6 +66,24 @@ func renderImage(in info, path string, cols int, useColor bool, separator string
 }
 
 func renderKitty(in info, path string, cols int, useColor bool, separator string, palette bool) error {
+	img, err := readImage(path)
+	if err != nil {
+		return err
+	}
+
+	printKittyImage(img, cols)
+	printInfoColumns(in, cols, useColor, separator, palette)
+	return nil
+}
+
+func renderImageOnly(path string, cols int, protocol imageProtocol) error {
+	if cols <= 0 {
+		cols = 32
+	}
+	if cols > 200 {
+		cols = 200
+	}
+
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return err
@@ -75,9 +93,33 @@ func renderKitty(in info, path string, cols int, useColor bool, separator string
 		return fmt.Errorf("logo %s: %w", path, err)
 	}
 
+	switch protocol {
+	case protocolKitty:
+		printKittyImage(img, cols)
+	case protocolITerm:
+		printITermImage(data, img.Bounds(), cols)
+	default:
+		return fmt.Errorf("logo %s: no image protocol", path)
+	}
+	return nil
+}
+
+func readImage(path string) (image.Image, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	img, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, fmt.Errorf("logo %s: %w", path, err)
+	}
+	return img, nil
+}
+
+func printKittyImage(img image.Image, cols int) {
 	var encoded bytes.Buffer
 	if err := png.Encode(&encoded, img); err != nil {
-		return err
+		return
 	}
 
 	payload := base64.StdEncoding.EncodeToString(encoded.Bytes())
@@ -101,17 +143,22 @@ func renderKitty(in info, path string, cols int, useColor bool, separator string
 		}
 		fmt.Fprintf(os.Stdout, "\x1b_Gm=%d;%s\x1b\\", more, chunk)
 	}
+}
 
+func printInfoColumns(in info, cols int, useColor bool, separator string, palette bool) {
 	for _, line := range infoLines(in, useColor, separator, palette) {
 		fmt.Fprintf(os.Stdout, "\x1b[%dG%s\x1b[0m\r\n", cols+3, line)
 	}
+	printFooter(in, useColor)
+}
+
+func printFooter(in info, useColor bool) {
 	for _, line := range in.Footer {
 		if !useColor {
 			line = stripANSI(line)
 		}
 		fmt.Fprintf(os.Stdout, "\x1b[1G%s\x1b[0m\r\n", line)
 	}
-	return nil
 }
 
 func renderKittyAnimated(in info, path string, cols int, useColor bool, separator string, palette bool, spec animationSpec) error {
@@ -259,23 +306,18 @@ func renderITerm(in info, path string, cols int, useColor bool, separator string
 		return fmt.Errorf("logo %s: empty image", path)
 	}
 
+	printITermImage(data, bounds, cols)
+	printInfoColumns(in, cols, useColor, separator, palette)
+	return nil
+}
+
+func printITermImage(data []byte, bounds image.Rectangle, cols int) {
 	payload := base64.StdEncoding.EncodeToString(data)
 	fmt.Fprintf(os.Stdout, "\x1b]1337;File=inline=1;width=%d;height=auto;preserveAspectRatio=1:%s\x07", cols, payload)
 
 	if rows := imageRows(bounds.Dx(), bounds.Dy(), cols); rows > 0 {
 		fmt.Fprintf(os.Stdout, "\x1b[%dA", rows)
 	}
-
-	for _, line := range infoLines(in, useColor, separator, palette) {
-		fmt.Fprintf(os.Stdout, "\x1b[%dG%s\x1b[0m\r\n", cols+3, line)
-	}
-	for _, line := range in.Footer {
-		if !useColor {
-			line = stripANSI(line)
-		}
-		fmt.Fprintf(os.Stdout, "\x1b[1G%s\x1b[0m\r\n", line)
-	}
-	return nil
 }
 
 func imageRows(width, height, cols int) int {

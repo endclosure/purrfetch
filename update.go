@@ -351,29 +351,34 @@ func replaceBinary(target string, data []byte) error {
 			return fmt.Errorf("cannot replace %s: %w%s", target, err, elevationHint())
 		}
 		_ = os.Remove(old)
-		refreshWindowsAlias(dir, target, data, mode)
+		syncAlias(target, data, mode)
 		return nil
 	}
 
 	if err := os.Rename(tmpName, target); err != nil {
 		return fmt.Errorf("cannot replace %s: %w%s", target, err, elevationHint())
 	}
+	syncAlias(target, data, mode)
 	return nil
 }
 
-func refreshWindowsAlias(dir, target string, data []byte, mode os.FileMode) {
-	if runtime.GOOS != "windows" {
+func syncAlias(target string, data []byte, mode os.FileMode) {
+	dir := filepath.Dir(target)
+	if runtime.GOOS == "windows" {
+		if !strings.EqualFold(filepath.Base(target), "purrfetch.exe") {
+			return
+		}
+		_ = os.WriteFile(filepath.Join(dir, "purr.exe"), data, mode)
 		return
 	}
-	for _, name := range []string{"purrfetch.exe", "purr.exe"} {
-		path := filepath.Join(dir, name)
-		if filepath.Clean(path) == filepath.Clean(target) {
-			continue
-		}
-		if _, err := os.Stat(path); err == nil {
-			_ = os.WriteFile(path, data, mode)
-		}
+	if filepath.Base(target) != "purrfetch" {
+		return
 	}
+	alias := filepath.Join(dir, "purr")
+	if _, err := os.Lstat(alias); err == nil {
+		return
+	}
+	_ = os.Symlink("purrfetch", alias)
 }
 
 func elevationHint() string {

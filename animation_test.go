@@ -222,6 +222,29 @@ func TestAnimationTogglesWrapping(t *testing.T) {
 	}
 }
 
+func TestWrapRowsKeepsWrappingAndColour(t *testing.T) {
+	line := "\x1b[38;2;1;2;3m" + strings.Repeat("a", 6) + strings.Repeat("b", 6) + resetSGR
+	rows := wrapRows([]string{line}, 4)
+	if len(rows) != 3 {
+		t.Fatalf("rows = %d, want 3", len(rows))
+	}
+	for i, row := range rows {
+		if visibleWidth(row) > 4 {
+			t.Errorf("row %d width = %d, want at most 4", i, visibleWidth(row))
+		}
+		if !strings.HasPrefix(row, "\x1b[38;2;1;2;3m") {
+			t.Errorf("row %d lost its colour: %q", i, row)
+		}
+		if !strings.HasSuffix(row, resetSGR) {
+			t.Errorf("row %d does not reset the colour: %q", i, row)
+		}
+	}
+	want := strings.Repeat("a", 6) + strings.Repeat("b", 6)
+	if got := stripANSI(strings.Join(rows, "")); got != want {
+		t.Errorf("visible text = %q, want %q", got, want)
+	}
+}
+
 func TestScrambleLinesRevealsEverything(t *testing.T) {
 	lines := []string{"os    Arch Linux", "\x1b[1mhost\x1b[0m  framework"}
 	scrambled := scrambleLines(lines, 0, 1)

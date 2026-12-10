@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-const version = "1.10.0"
+const version = "1.10.1"
 
 type config struct {
 	logo          string
@@ -30,6 +30,8 @@ type config struct {
 }
 
 func main() {
+	ensureAlias()
+
 	if len(os.Args) > 1 && strings.EqualFold(os.Args[1], "spin") {
 		runSpin(os.Args[2:])
 		return
@@ -161,6 +163,15 @@ func main() {
 		}
 	}
 
+	if imageLogo && playAnimation && animation.kind == animationColorWave {
+		if art, err := loadLogo("auto", cfg.logoWidth, useColor); err == nil {
+			art = styleLogo(art, cfg.logoStyle, useColor)
+			if _, err := runAnimation(animation, in, art, logoColors("auto"), useColor, separator, palette, cfg.logoWidth); err == nil {
+				return
+			}
+		}
+	}
+
 	if imageLogo && isTerminal(os.Stdout) {
 		if playAnimation && (animation.kind == animationDecode || animation.kind == animationTypewriter) {
 			animateImageLogo(animation, in, cfg, useColor, separator, palette)
@@ -215,10 +226,11 @@ func animateImageLogo(animation animationSpec, in info, cfg config, useColor boo
 			}
 		}
 		animateInfo(animation, in, useColor, separator, palette, &logoFrameWriter{logo: art, width: width})
+		printFooter(in, useColor)
 		return
 	}
 
-	if err := renderImage(in, cfg.logo, cfg.logoWidth, useColor, separator, palette, protocol); err != nil {
+	if err := renderImageOnly(cfg.logo, cfg.logoWidth, protocol); err != nil {
 		fatal(err)
 	}
 
@@ -226,8 +238,8 @@ func animateImageLogo(animation animationSpec, in info, cfg config, useColor boo
 	if width <= 0 {
 		width = 32
 	}
-	rows := len(infoLines(in, useColor, separator, palette))
-	animateInfo(animation, in, useColor, separator, palette, &textFrameWriter{col: width + 3, drawn: rows})
+	animateInfo(animation, in, useColor, separator, palette, &textFrameWriter{col: width + 3})
+	printFooter(in, useColor)
 }
 
 func loadImport(spec string) (importedConfig, bool) {

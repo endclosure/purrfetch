@@ -132,7 +132,7 @@ A native Windows build is also published. The setup program installs the
 command for your user, so `purrfetch` and its `purr` alias work in Command
 Prompt and PowerShell without administrator rights:
 
-1. Download `purrfetch-1.10.0-windows-amd64-setup.exe` (or `-arm64`) from
+1. Download `purrfetch-1.10.1-windows-amd64-setup.exe` (or `-arm64`) from
    Releases and run it.
 2. It copies `purrfetch.exe` to `%LOCALAPPDATA%\Programs\purrfetch`, adds that
    folder to your user `PATH`, writes `purr.exe` beside it, registers purrfetch
@@ -145,7 +145,7 @@ purrfetch
 ```
 
 Terminal windows that were already open keep the old `PATH`; open a new one.
-For unattended setup use `purrfetch-1.10.0-windows-amd64-setup.exe /S`, and
+For unattended setup use `purrfetch-1.10.1-windows-amd64-setup.exe /S`, and
 remove purrfetch from Settings > Apps (or run `uninstall.exe` in the install
 folder). The binaries are not code-signed, so SmartScreen may ask you to
 confirm the download.
@@ -200,7 +200,9 @@ On Linux and macOS it replaces the file wherever it is installed, so a binary in
 `/usr/local/bin` needs `sudo purrfetch -update`; on Windows the setup folder in
 `%LOCALAPPDATA%\Programs\purrfetch` is per-user and needs no elevation. Nothing
 is written until the download has been unpacked and checked, and the old binary
-is kept if the swap fails.
+is kept if the swap fails. If `purr` is missing beside the binary, purrfetch
+creates the symlink on start and after `-update`, so an existing install gains
+the short name without reinstalling.
 
 ## Usage
 
@@ -298,9 +300,11 @@ The `gif` animation plays the GIF itself in the logo slot. In kitty and ghostty
 it is sent through the graphics protocol as a real animated image at full
 resolution, and purrfetch returns immediately, so the GIF keeps moving while
 you keep typing. Other terminals get half-block frames. `colorwave` is a
-text-logo effect and is skipped for image logos. Animations need a terminal: piped or redirected output prints the
-plain fetch, and `Ctrl+C` restores the cursor. `--no-color` disables the colour
-wave; a GIF still plays as a monochrome brightness ramp.
+text-logo effect: with a GIF or image logo it shows the detected
+distribution's ASCII art instead. Animations need a terminal: piped or
+redirected output prints the plain fetch, and `Ctrl+C` restores the cursor.
+`--no-color` disables the colour wave; a GIF still plays as a monochrome
+brightness ramp.
 
 ## Modules
 
